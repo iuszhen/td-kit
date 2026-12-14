@@ -1,6 +1,6 @@
 # TDesign AI Kit
 
-`v0.1.0` · 2026-12-14
+`v0.2.0` · 2026-12-14
 
 给 AI 读的 TDesign 移动端页面生成工具包。
 
@@ -31,11 +31,13 @@ tdesign-ai-kit/
 │
 ├── 03-components/
 │   ├── components.json          ← 54 个组件、5973 个变体的清单
+│   ├── classnames.json          ← 303 个官方 CSS 类名（写 HTML 必查）
 │   ├── VUE-MAPPING.md           ← Figma 变体 → Vue prop 对照（写 Vue 必读）
 │   ├── ICONS.md                 ← 图标规范 + 业务场景速查
 │   ├── EXPORT-ICONS.md          ← 全量清单说明 + 重新导出脚本
 │   └── icons/
-│       └── ALL-ICONS.json       ← 全量 2362 个图标名
+│       ├── ALL-ICONS.json       ← 全量 2362 个图标名
+│       └── official-paths.json  ← 18 个常用图标的官方 SVG path
 │
 ├── 04-patterns/
 │   └── PATTERNS.md              ← 11 种常见页面模式的组合方式
@@ -45,7 +47,9 @@ tdesign-ai-kit/
 │   └── EXPORT.md                ← 数据重新导出方法（仅设计系统变更时用）
 │
 └── examples/
-    └── list-page/               ← 合规样板（含 index.html + UI-REQUEST.md）
+    ├── list-page/               ← 列表页（筛选项 + Cell 列表 + 空态）
+    ├── detail-page/             ← 详情页（金额 + Steps + 信息行 + Dialog）
+    └── form-page/               ← 填表页（金额输入 + 选择器 + 附件 + 校验）
 ```
 
 ---
@@ -127,17 +131,19 @@ output/<页面名>/
 node check.js <html路径>
 ```
 
-检查 7 类问题：
+检查 9 类问题：
 
 | 规则 | 检查内容 |
 |---|---|
 | R1 | 硬编码色值 |
 | R2 | 用了未定义的 CSS 变量 |
+| **R3** | **是否真用 TDesign 组件类名（`t-*` 占比低于 15% 判不合格）** |
+| R4 | 组件变体是否显式声明（`t-button` 缺 `--primary`） |
 | R4b | 混入 Element Plus（`<el-*>`、`element-plus` 引用、`el-*-__*` 类名）|
 | R5 | 缺口标记有没有配 UI-REQUEST.md |
 | R6 | 原生控件冒充组件、emoji 当图标 |
 | R7 | `scrollIntoView`（会破坏父级滚动） |
-| R11 | 自绘图标 SVG、图标名不在清单内 |
+| R11 | 自绘图标 SVG（对比官方 path）、图标名不在清单内 |
 
 通过输出 ✅，不通过输出具体问题并返回退出码 1，可接 CI。
 

@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>支付申请详情 · TDesign</title>
+<style>
+/* ==========================================================================
+   TDesign Mobile · 设计变量
+   来源：tdesign-mobile-vue@1.5.0 官方样式表
+   只允许使用语义层，不许直接引用色阶
+   ========================================================================== */
+:root {
+  --td-brand-color: #0052D9;
+  --td-brand-color-light: #F2F3FF;
+  --td-brand-color-disabled: #B5C7FF;
+  --td-warning-color: #E37318;
+  --td-warning-color-light: #FFF1E9;
+  --td-error-color: #D54941;
+  --td-error-color-light: #FFF0ED;
+  --td-success-color: #2BA471;
+  --td-success-color-light: #E3F9E9;
+
+  --td-bg-color-page: #EEEEEE;
+  --td-bg-color-container: #FFFFFF;
+  --td-bg-color-container-hover: #F3F3F3;
+  --td-bg-color-secondarycontainer: #F3F3F3;
+
+  --td-text-color-primary: rgba(0, 0, 0, 0.9);
+  --td-text-color-secondary: rgba(0, 0, 0, 0.6);
+  --td-text-color-placeholder: rgba(0, 0, 0, 0.4);
+  --td-text-color-disabled: rgba(0, 0, 0, 0.26);
+  --td-text-color-anti: #FFFFFF;
+  --td-text-color-brand: #0052D9;
+
+  --td-component-stroke: #E8E8E8;
+  --td-component-border: #DDDDDD;
+  --td-mask-active: rgba(0, 0, 0, 0.6);
+
+  --td-font-family: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", sans-serif;
+  --td-font-weight-semibold: 600;
+  --td-font-weight-regular: 400;
+
+  --td-font-size-headline-small: 24px;  --td-line-height-headline-small: 32px;
+  --td-font-size-title-extralarge: 20px; --td-line-height-title-extralarge: 28px;
+  --td-font-size-title-medium: 16px;    --td-line-height-title-medium: 24px;
+  --td-font-size-title-small: 14px;     --td-line-height-title-small: 22px;
+  --td-font-size-body-large: 16px;      --td-line-height-body-large: 24px;
+  --td-font-size-body-medium: 14px;     --td-line-height-body-medium: 22px;
+  --td-font-size-body-small: 12px;      --td-line-height-body-small: 20px;
+
+  --td-radius-small: 2px;
+  --td-radius-default: 3px;
+  --td-radius-medium: 6px;
+  --td-radius-large: 9px;
+  --td-radius-extralarge: 12px;
+  --td-radius-round: 999px;
+
+  --td-shadow-1: 0 1px 2px rgba(0,0,0,.05), 0 2px 4px rgba(0,0,0,.06);
+  --td-shadow-2: 0 2px 6px rgba(0,0,0,.05), 0 4px 8px rgba(0,0,0,.06);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  margin: 0;
+  font-family: var(--td-font-family);
+  font-size: var(--td-font-size-body-medium);
+  line-height: var(--td-line-height-body-medium);
+  color: var(--td-text-color-primary);
+  background: var(--td-bg-color-page);
+  -webkit-font-smoothing: antialiased;
+  text-wrap: pretty;
+}
+
+/* ==========================================================================
+   页面骨架
+   ========================================================================== */
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--td-bg-color-page);
+}
+.page__scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ==========================================================================
+   TDesign Button（官方类名）
+   ========================================================================== */
+.t-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--td-radius-medium);
+  font-family: var(--td-font-family);
+  font-weight: var(--td-font-weight-regular);
+  cursor: pointer;
+  transition: opacity .15s, background-color .15s;
+  user-select: none;
+  white-space: nowrap;
+}
+.t-button--size-medium {
+  height: 40px;
+  padding: 0 16px;
+  font-size: var(--td-font-size-title-small);
+}
+.t-button--size-large {
+  height: 48px;
+  padding: 0 20px;
+  font-size: var(--td-font-size-title-medium);
+}
+.t-button--block { display: flex; width: 100%; padding: 0; }
+.t-button--primary {
+  background: var(--td-brand-color);
+  color: var(--td-text-color-anti);
+  border-color: var(--td-brand-color);
+}
+.t-button--default {
+  background: var(--td-bg-color-container);
+  color: var(--td-text-color-primary);
+  border-color: var(--td-component-border);
+}
+.t-button--light {
+  background: var(--td-brand-color-light);
+  color: var(--td-brand-color);
+  border-color: var(--td-brand-color-light);
+}
+.t-button--outline {
+  background: transparent;
+  color: var(--td-text-color-primary);
+  border-color: var(--td-component-border);
+}
+.t-button--text {
+  background: transparent;
+  color: var(--td-brand-color);
+  border-color: transparent;
+  padding: 0 8px;
+}
+.t-button--disabled {
+  background: var(--td-brand-color-disabled);
+  color: var(--td-text-color-anti);
+  border-color: var(--td-brand-color-disabled);
+  cursor: not-allowed;
+}
+.t-button:active:not(.t-button--disabled) { opacity: .8; }
+.t-button__content { display: inline-flex; align-items: center; gap: 4px; }
+.t-button__icon { display: inline-flex; width: 20px; height: 20px; }
+
+/* ==========================================================================
+   TDesign NavBar（官方类名）
+   结构：t-navbar > t-navbar__content > (__left | __center | __right)
+   ========================================================================== */
+.navbar {
+  background: var(--td-bg-color-container);
+  border-bottom: 1px solid var(--td-component-stroke);
+  flex-shrink: 0;
+}
+.t-navbar__content {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 16px;
+}
+.t-navbar__left,
+.t-navbar__right {
+  display: flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--td-text-color-primary);
+}
+.t-navbar__right { justify-content: flex-end; }
+.t-navbar__center {
+  flex: 1;
+  text-align: center;
+  font-size: var(--td-font-size-title-medium);
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-navbar__center-title {
+  font-size: var(--td-font-size-title-medium);
+  font-weight: var(--td-font-weight-semibold);
+}
+.t-navbar__left-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -12px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--td-text-color-primary);
+  padding: 0;
+}
+.icon { display: inline-block; width: 24px; height: 24px; flex-shrink: 0; }
+.icon--sm { width: 16px; height: 16px; }
+
+/* ==========================================================================
+   TDesign Cell（官方类名）
+   ========================================================================== */
+.t-cell-group { background: var(--td-bg-color-container); }
+.t-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  min-height: 56px;
+  background: var(--td-bg-color-container);
+}
+.t-cell::after {
+  content: '';
+  position: absolute;
+  left: 16px; right: 16px; bottom: 0;
+  height: 1px;
+  background: var(--td-component-stroke);
+  transform: scaleY(.5);
+  transform-origin: bottom;
+}
+.t-cell:last-child::after { display: none; }
+.t-cell__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--td-font-size-body-medium);
+  line-height: var(--td-line-height-body-medium);
+  color: var(--td-text-color-secondary);
+}
+.t-cell__title-text { display: block; }
+.t-cell__note {
+  font-size: var(--td-font-size-body-medium);
+  line-height: var(--td-line-height-body-medium);
+  color: var(--td-text-color-primary);
+  text-align: right;
+  word-break: break-word;
+  max-width: 60%;
+}
+.t-cell__right { display: flex; align-items: center; gap: 4px; }
+
+/* ==========================================================================
+   TDesign Tag（官方类名）
+   ========================================================================== */
+.t-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--td-radius-default);
+  font-size: var(--td-font-size-body-small);
+  white-space: nowrap;
+  padding: 0 7px;
+}
+.t-tag--medium { height: 24px; line-height: 22px; }
+.t-tag--large { height: 28px; line-height: 26px; padding: 0 9px; }
+.t-tag--round { border-radius: var(--td-radius-round); }
+.t-tag--light.t-tag--warning { background: var(--td-warning-color-light); color: var(--td-warning-color); }
+.t-tag--light.t-tag--success { background: var(--td-success-color-light); color: var(--td-success-color); }
+.t-tag--light.t-tag--danger  { background: var(--td-error-color-light);  color: var(--td-error-color); }
+.t-tag--light.t-tag--primary { background: var(--td-brand-color-light);  color: var(--td-brand-color); }
+.t-tag--light.t-tag--default { background: var(--td-bg-color-secondarycontainer); color: var(--td-text-color-secondary); }
+.t-tag__text { display: inline-block; }
+
+/* ==========================================================================
+   TDesign Steps（官方类名）
+   结构：t-steps > t-step-item > (__circle/__dot | __content > __title + __description)
+   ========================================================================== */
+.t-steps {
+  display: flex;
+  align-items: flex-start;
+  background: var(--td-bg-color-container);
+  padding: 16px;
+}
+.t-step-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  min-width: 0;
+}
+.t-step-item__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--td-radius-round);
+  background: var(--td-component-border);
+  flex-shrink: 0;
+}
+.t-step-item__dot--finish { background: var(--td-success-color); }
+.t-step-item__dot--process {
+  width: 10px;
+  height: 10px;
+  background: var(--td-brand-color);
+  box-shadow: 0 0 0 3px var(--td-brand-color-light);
+}
+.t-step-item__line {
+  position: absolute;
+  top: 3px;
+  left: 16px;
+  right: -8px;
+  height: 2px;
+  background: var(--td-component-stroke);
+}
+.t-step-item__line--finish { background: var(--td-success-color); }
+.t-step-item:last-child .t-step-item__line { display: none; }
+.t-step-item__content { display: flex; flex-direction: column; gap: 2px; }
+.t-step-item__title {
+  font-size: var(--td-font-size-title-small);
+  line-height: var(--td-line-height-title-small);
+  color: var(--td-text-color-primary);
+}
+.t-step-item__title--process {
+  color: var(--td-brand-color);
+  font-weight: var(--td-font-weight-semibold);
+}
+.t-step-item__description {
+  font-size: var(--td-font-size-body-small);
+  line-height: var(--td-line-height-body-small);
+  color: var(--td-text-color-secondary);
+}
+
+/* ==========================================================================
+   业务样式（不是 TDesign 组件，属布局）
+   ========================================================================== */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 20px 16px 8px;
+  font-size: var(--td-font-size-title-small);
+  line-height: var(--td-line-height-title-small);
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-text-color-primary);
+}
+.section-title::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  border-radius: var(--td-radius-small);
+  background: var(--td-brand-color);
+  flex-shrink: 0;
+}
+
+/* 金额卡 */
+.amount-card {
+  background: var(--td-bg-color-container);
+  padding: 16px;
+}
+.amount-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.amount-card__label {
+  font-size: var(--td-font-size-body-small);
+  color: var(--td-text-color-secondary);
+}
+.amount-card__value {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin-top: 4px;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-text-color-primary);
+  font-variant-numeric: tabular-nums;
+}
+.amount-card__unit {
+  font-size: var(--td-font-size-body-medium);
+  font-weight: var(--td-font-weight-regular);
+  color: var(--td-text-color-secondary);
+}
+.amount-card__upper {
+  margin-top: 4px;
+  font-size: var(--td-font-size-body-small);
+  line-height: var(--td-line-height-body-small);
+  color: var(--td-text-color-secondary);
+}
+
+/* 附件列表 */
+.file-list { background: var(--td-bg-color-container); }
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  position: relative;
+  cursor: pointer;
+}
+.file-item::after {
+  content: '';
+  position: absolute;
+  left: 16px; right: 16px; bottom: 0;
+  height: 1px;
+  background: var(--td-component-stroke);
+  transform: scaleY(.5);
+}
+.file-item:last-child::after { display: none; }
+.file-item:active { background: var(--td-bg-color-container-hover); }
+.file-item__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--td-radius-medium);
+  background: var(--td-bg-color-secondarycontainer);
+  flex-shrink: 0;
+  color: var(--td-text-color-secondary);
+}
+.file-item__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.file-item__name {
+  font-size: var(--td-font-size-body-medium);
+  color: var(--td-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-item__size {
+  font-size: var(--td-font-size-body-small);
+  color: var(--td-text-color-secondary);
+}
+.file-item__action {
+  font-size: var(--td-font-size-body-small);
+  color: var(--td-brand-color);
+  flex-shrink: 0;
+  padding: 8px 0 8px 8px;
+}
+
+/* 当前审批人 */
+.approver {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--td-bg-color-container);
+}
+.t-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--td-radius-round);
+  background: var(--td-brand-color-light);
+  color: var(--td-brand-color);
+  font-size: var(--td-font-size-title-small);
+  font-weight: var(--td-font-weight-semibold);
+  flex-shrink: 0;
+}
+.approver__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.approver__name {
+  font-size: var(--td-font-size-body-medium);
+  color: var(--td-text-color-primary);
+}
+.approver__role {
+  font-size: var(--td-font-size-body-small);
+  color: var(--td-text-color-secondary);
+}
+
+/* 底部操作栏 */
+.bottom-bar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--td-bg-color-container);
+  border-top: 1px solid var(--td-component-stroke);
+  z-index: 10;
+}
+.bottom-bar .t-button { flex-shrink: 0; }
+.bottom-bar .btn-grow { flex: 1; }
+
+/* TDesign Dialog（官方类名）
+   结构：t-dialog > (__header | __body > __body-text | __footer > __button)
+   注：遮罩层不在官方类名内，用 dialog-wrap 自建（属布局容器）
+*/
+.dialog-wrap {
+  position: fixed;
+  inset: 0;
+  background: var(--td-mask-active);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  z-index: 100;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .2s, visibility .2s;
+}
+.dialog-wrap[data-open="true"] { opacity: 1; visibility: visible; }
+.t-dialog {
+  width: 100%;
+  max-width: 300px;
+  background: var(--td-bg-color-container);
+  border-radius: var(--td-radius-extralarge);
+  overflow: hidden;
+  transform: scale(.95);
+  transition: transform .2s;
+}
+.dialog-wrap[data-open="true"] .t-dialog { transform: scale(1); }
+.t-dialog__header {
+  padding: 24px 24px 8px;
+  text-align: center;
+  font-size: var(--td-font-size-title-medium);
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-text-color-primary);
+}
+.t-dialog__body {
+  padding: 0 24px 20px;
+  text-align: center;
+}
+.t-dialog__body-text {
+  font-size: var(--td-font-size-body-medium);
+  line-height: var(--td-line-height-body-medium);
+  color: var(--td-text-color-secondary);
+}
+.t-dialog__footer {
+  display: flex;
+  border-top: 1px solid var(--td-component-stroke);
+}
+
+.t-dialog__button {
+  flex: 1;
+  height: 48px;
+  border: none;
+  background: none;
+  font-family: var(--td-font-family);
+  font-size: var(--td-font-size-title-medium);
+  cursor: pointer;
+  color: var(--td-brand-color);
+  font-weight: var(--td-font-weight-semibold);
+}
+.t-dialog__button--text {
+  color: var(--td-text-color-secondary);
+  font-weight: var(--td-font-weight-regular);
+}
+
+/* TDesign Toast */
+.t-toast {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 20px;
+  background: var(--td-mask-active);
+  color: var(--td-text-color-anti);
+  border-radius: var(--td-radius-medium);
+  font-size: var(--td-font-size-body-medium);
+  z-index: 200;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .25s, visibility .25s;
+  pointer-events: none;
+}
+.t-toast[data-open="true"] { opacity: 1; visibility: visible; }
+
+/* 桌面预览壳（不属于页面内容） */
+@media (min-width: 461px) {
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: #E9E9EC;
+  }
+  .page {
+    width: 375px;
+    height: 812px;
+    border-radius: 40px;
+    overflow: hidden;
+    box-shadow: 0 0 0 10px #1B1B1F, 0 24px 60px -10px rgba(0,0,0,.4);
+    position: relative;
+  }
+  .bottom-bar { position: absolute; }
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+  <!-- NavBar -->
+  <nav class="navbar">
+    <div class="t-navbar__content">
+      <div class="t-navbar__left">
+        <button class="t-navbar__left-arrow" aria-label="返回">
+          <svg class="icon" viewBox="0 0 24 24" fill="currentColor"><path d="M15.9144 17.5L10.4144 12L15.9144 6.50003L14.5002 5.08582L7.58594 12L14.5002 18.9142L15.9144 17.5Z"/></svg>
+        </button>
+      </div>
+      <div class="t-navbar__center"><span class="t-navbar__center-title">支付申请详情</span></div>
+      <div class="t-navbar__right"></div>
+    </div>
+  </nav>
+
+  <main class="page__scroll">
+    <!-- 金额 + 状态 -->
+    <section class="amount-card">
+      <div class="amount-card__head">
+        <div>
+          <div class="amount-card__label">本次申请金额</div>
+          <div class="amount-card__value">¥ 20,582.52<span class="amount-card__unit">元</span></div>
+        </div>
+        <span class="t-tag t-tag--light t-tag--warning t-tag--large t-tag--round" id="statusTag">
+          <span class="t-tag__text">待审批</span>
+        </span>
+      </div>
+      <div class="amount-card__upper">大写　贰万零伍佰捌拾贰元伍角贰分</div>
+    </section>
+
+    <!-- 审批进度 -->
+    <h2 class="section-title">审批进度</h2>
+    <div class="t-steps">
+      <div class="t-step-item">
+        <div class="t-step-item__line t-step-item__line--finish"></div>
+        <div class="t-step-item__dot t-step-item__dot--finish"></div>
+        <div class="t-step-item__content">
+          <div class="t-step-item__title t-step-item__title--finish">提交申请</div>
+          <div class="t-step-item__description">林土富 · 12-14 15:17</div>
+        </div>
+      </div>
+      <div class="t-step-item">
+        <div class="t-step-item__line"></div>
+        <div class="t-step-item__dot t-step-item__dot--process"></div>
+        <div class="t-step-item__content">
+          <div class="t-step-item__title t-step-item__title--process">财务审批</div>
+          <div class="t-step-item__description">admin · 处理中</div>
+        </div>
+      </div>
+      <div class="t-step-item">
+        <div class="t-step-item__line"></div>
+        <div class="t-step-item__dot t-step-item__dot--default"></div>
+        <div class="t-step-item__content">
+          <div class="t-step-item__title t-step-item__title--default">支付执行</div>
+          <div class="t-step-item__description">待处理</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 挂账信息 -->
+    <h2 class="section-title">所属挂账信息</h2>
+    <div class="t-cell-group">
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">挂账单号</span></div>
+        <div class="t-cell__note">ZH06-JZW-2600043</div>
+        <div class="t-cell__right">
+          <span class="t-tag t-tag--light t-tag--success t-tag--medium t-tag--round">
+            <span class="t-tag__text">已挂账</span>
+          </span>
+        </div>
+      </div>
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">所属工程</span></div>
+        <div class="t-cell__note">Selenium 测试工程</div>
+      </div>
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">所属合同</span></div>
+        <div class="t-cell__note">Selenium 经营系统采购合同</div>
+      </div>
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">挂账合计</span></div>
+        <div class="t-cell__note">¥ 20,000.00</div>
+      </div>
+    </div>
+
+    <!-- 收款信息 -->
+    <h2 class="section-title">收款信息</h2>
+    <div class="t-cell-group">
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">收款单位</span></div>
+        <div class="t-cell__note">湛江市龙源电力科技有限公司</div>
+      </div>
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">收款银行</span></div>
+        <div class="t-cell__note">Test_芬兰银行</div>
+      </div>
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">收款账号</span></div>
+        <div class="t-cell__note">123456789</div>
+      </div>
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">付款单位</span></div>
+        <div class="t-cell__note">广东文汇数字科技有限公司</div>
+      </div>
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">付款银行</span></div>
+        <div class="t-cell__note">兴业银行(付款) 5963529896</div>
+      </div>
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">付款账号</span></div>
+        <div class="t-cell__note">5963529896</div>
+      </div>
+    </div>
+
+    <!-- 申请信息 -->
+    <h2 class="section-title">申请信息</h2>
+    <div class="t-cell-group">
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">申请人</span></div>
+        <div class="t-cell__note">林土富</div>
+      </div>
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">申请部门</span></div>
+        <div class="t-cell__note">广东文汇数字科技有限公司/研发部</div>
+      </div>
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">申请时间</span></div>
+        <div class="t-cell__note">2026-08-27 15:17:16</div>
+      </div>
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">款项性质</span></div>
+        <div class="t-cell__note">服务款项</div>
+      </div>
+      <div class="t-cell">
+        <div class="t-cell__title"><span class="t-cell__title-text">结算方式</span></div>
+        <div class="t-cell__note">银企直联</div>
+      </div>
+    </div>
+
+    <!-- 付款事由（长文本，用独立块） -->
+    <h2 class="section-title">付款事由</h2>
+    <div class="t-cell" style="align-items:flex-start">
+      <div style="font-size:var(--td-font-size-body-medium);line-height:var(--td-line-height-body-medium);color:var(--td-text-color-primary)">
+        8 月 Selenium 测试工程服务费，挂账单 ZH06-JZW-2600043 已核对，发票金额与合同一致。
+      </div>
+    </div>
+
+    <!-- 附件 -->
+    <h2 class="section-title">附件 · 3 个</h2>
+    <div class="file-list">
+      <div class="file-item">
+        <div class="file-item__icon">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M3 1H15.4142L21 6.58579V23H3V1ZM5 3V21H19V9H13V3H5ZM15 3.41421V7H18.5858L15 3.41421ZM8 11H10.0039V13.0039H8V11ZM12.7279 12.9376L16.7903 17L15.3761 18.4142L12.7283 15.7665L11.1163 17.3794L10.4645 16.5951L9.76475 17.2717L8.62222 18.4142L7.20801 17L8.36237 15.8456L10.6243 13.6583L11.2524 14.414L12.7279 12.9376Z"/></svg>
+        </div>
+        <div class="file-item__info">
+          <div class="file-item__name">发票附件.png</div>
+          <div class="file-item__size">1.2 MB</div>
+        </div>
+        <span class="file-item__action">预览</span>
+      </div>
+      <div class="file-item">
+        <div class="file-item__icon">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M3 1H15.4142L21 6.58579V11H19V9H13V3H5V21H21V23H3V1ZM15 3.41421V7H18.5858L15 3.41421ZM6 12H9.71428C10.4244 12 11 12.5756 11 13.2857V15.7143C11 16.4244 10.4244 17 9.71428 17H8V20H6V12ZM8 15H9V14H8V15ZM11.5 12H15.2143C15.9244 12 16.5 12.5756 16.5 13.2857V18.7143C16.5 19.4244 15.9244 20 15.2143 20H11.5V12ZM13.5 14V18H14.5V14H13.5ZM17 13.2857C17 12.5756 17.5756 12 18.2857 12H21.6667V14H19V15H21.6667V17H19V20H17V13.2857Z"/></svg>
+        </div>
+        <div class="file-item__info">
+          <div class="file-item__name">支付单.pdf</div>
+          <div class="file-item__size">380 KB</div>
+        </div>
+        <span class="file-item__action">预览</span>
+      </div>
+      <div class="file-item">
+        <div class="file-item__icon">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M3 1H15.4142L21 6.58579V11H19V9H13V3H5V21H21V23H3V1ZM15 3.41421V7H18.5858L15 3.41421ZM6 12H9.71428C10.4244 12 11 12.5756 11 13.2857V15.7143C11 16.4244 10.4244 17 9.71428 17H8V20H6V12ZM8 15H9V14H8V15ZM11.5 12H15.2143C15.9244 12 16.5 12.5756 16.5 13.2857V18.7143C16.5 19.4244 15.9244 20 15.2143 20H11.5V12ZM13.5 14V18H14.5V14H13.5ZM17 13.2857C17 12.5756 17.5756 12 18.2857 12H21.6667V14H19V15H21.6667V17H19V20H17V13.2857Z"/></svg>
+        </div>
+        <div class="file-item__info">
+          <div class="file-item__name">合同扫描件.pdf</div>
+          <div class="file-item__size">2.6 MB</div>
+        </div>
+        <span class="file-item__action">预览</span>
+      </div>
+    </div>
+
+    <!-- 当前审批人 -->
+    <h2 class="section-title">当前审批人</h2>
+    <div class="approver">
+      <div class="t-avatar">林</div>
+      <div class="approver__info">
+        <div class="approver__name">admin</div>
+        <div class="approver__role">财务部 · 等待审批</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 底部操作栏 -->
+  <div class="bottom-bar">
+    <button class="t-button t-button--default t-button--size-medium" id="btnReject">
+      <span class="t-button__content">退回</span>
+    </button>
+    <button class="t-button t-button--light t-button--size-medium" id="btnTransfer">
+      <span class="t-button__content">转交</span>
+    </button>
+    <button class="t-button t-button--primary t-button--size-medium btn-grow" id="btnApprove">
+      <span class="t-button__content">同意</span>
+    </button>
+  </div>
+</div>
+
+<!-- Dialog -->
+<div class="dialog-wrap" id="dialogMask">
+  <div class="t-dialog">
+    <div class="t-dialog__header">确认同意该笔付款？</div>
+    <div class="t-dialog__body">
+      <div class="t-dialog__body-text">同意后将进入支付执行环节，金额 ¥20,582.52</div>
+    </div>
+    <div class="t-dialog__footer">
+      <button class="t-dialog__button t-dialog__button--text" id="dialogCancel">取消</button>
+      <button class="t-dialog__button" id="dialogConfirm">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="t-toast t-toast--with-text" id="toast"><span class="t-toast__text--row">操作成功</span></div>
+
+<script>
+(function () {
+  var dialogMask = document.getElementById('dialogMask');
+  var toast = document.getElementById('toast');
+  var statusTag = document.getElementById('statusTag');
+  var toastTimer = null;
+
+  function showToast(text) {
+    toast.textContent = text;
+    toast.setAttribute('data-open', 'true');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toast.removeAttribute('data-open');
+    }, 1800);
+  }
+
+  function openDialog() {
+    dialogMask.setAttribute('data-open', 'true');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeDialog() {
+    dialogMask.removeAttribute('data-open');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('btnApprove').addEventListener('click', openDialog);
+  document.getElementById('dialogCancel').addEventListener('click', closeDialog);
+  dialogMask.addEventListener('click', function (e) {
+    if (e.target === dialogMask) closeDialog();
+  });
+
+  document.getElementById('dialogConfirm').addEventListener('click', function () {
+    closeDialog();
+    statusTag.className = 't-tag t-tag--light t-tag--success t-tag--large t-tag--round';
+    statusTag.querySelector('.t-tag__text').textContent = '已同意';
+    showToast('已同意，进入支付执行');
+  });
+
+  document.getElementById('btnReject').addEventListener('click', function () {
+    showToast('已退回');
+  });
+  document.getElementById('btnTransfer').addEventListener('click', function () {
+    showToast('转交功能待开发');
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeDialog();
+  });
+})();
+</script>
+</body>
+</html>

@@ -11,6 +11,88 @@
 - 桌面端版本（当前仅覆盖 375 宽移动端）
 - 支持自定义主题色覆盖流程
 - `check.js` 增加 R8 中文排版规则检查
+- 扩展 `official-paths.json` 到更多常用图标
+
+---
+
+## [0.2.0] - 2026-12-14
+
+自查发现「check.js 查不出手搓页面」这个致命缺陷后做的全面修补。核心变化：**组件必须用真实类名，检查器能查出来了。**
+
+### 新增
+
+**`03-components/classnames.json` —— 303 个官方 CSS 类名**
+
+从 `tdesign-mobile-vue@1.5.0` 官方样式表逐个组件提取，19 个组件的 base / modifiers / elements 齐全。
+
+解决的问题：纯 HTML 原型里 TDesign 组件表现为 `t-*` 类名，之前没有这份清单，既无法检查也无法参考。
+
+**`03-components/icons/official-paths.json` —— 18 个官方 SVG path**
+
+从 `tdesign-icons-vue-next@0.3.5` 提取。之前页面里的图标都是自己画的线条 SVG，现在有官方 path 数据可直接用。
+
+**`check.js` 新增 R3 规则**
+
+统计页面里 `t-*` 类名占比：
+- 等于 0 → 报「全是手搓的」
+- 低于 15% → 报「占比过低」
+- 有拼错的类名 → 列出具体名字
+
+这是本次最重要的修复。之前的检查器只能查「有没有用 Element Plus」，查不出「有没有用 TDesign」，导致两个手搓页面能通过检查。
+
+**`check.js` 新增 R4 规则**
+
+检查 `t-button`、`t-tag` 是否带了变体修饰符（如 `t-button--primary`）。
+
+### 修复
+
+**R11 图标检查漏判**
+
+之前只认 `viewBox` 在 12~40 之间的 `<svg>`，且拿不到 JS 里拼接的 path。现在：
+- 与 `official-paths.json` 比对，官方 path 放行
+- 检查 JS 里定义的 path 常量是否来自官方
+
+**类名提取正则错误**
+
+首次提取时正则写的是 `\.t-[a-z0-9-]+`，不含下划线，导致所有 `__element` 类名被截断丢失（只提取到 143 个，实际 291 个）。修正为 `\.t-[a-zA-Z0-9_-]+`。
+
+**`t-navbar` 基础类不存在**
+
+官方 NavBar 没有独立的 `.t-navbar` 样式，只有 `__content` / `__left` / `__center` / `__right` 等子类。页面改用 `.navbar` 自建外壳 + 官方子类。
+
+**`t-step` 应为 `t-step-item`**
+
+Steps 的真实结构是 `t-steps > t-step-item > (__dot | __line | __content > __title + __description)`。
+
+**`t-empty__image` 应为 `t-empty__icon`**
+
+Empty 组件的真实元素是 `__icon` / `__description` / `__actions` / `__thumb`。
+
+**`t-textarea__control` 应为 `t-textarea__wrapper`**
+
+**`t-dialog__footer--horizontal` 不存在**
+
+Dialog 的 footer 默认就是横向，`--column` 才是纵向。
+
+### 改进
+
+**三个样板页全部重写**
+
+| 页面 | 之前 | 现在 |
+|---|---|---|
+| `examples/list-page/` | 手搓 div，TDesign 类名 0 个 | 42 个官方类名，占比 88% |
+| `examples/detail-page/` | 新增 | 133 个官方类名，占比 73% |
+| `examples/form-page/` | 新增 | 115 个官方类名，占比 66% |
+
+全部通过 `check.js` 9 项检查。
+
+**`RULES.md` R3 补充落地方式**
+
+加入「纯 HTML 原型里组件表现为 `t-*` 类名」的正反例对照，说明业务布局容器允许自建类名但要避开 `t-` 前缀。
+
+### 说明
+
+上一版把两个手搓页面（`支付申请详情.html`、`新建付款申请.html`）留在项目根目录，它们**不符合本工具包规范**，仅作为「重写前」的对照参考。规范样板以 `examples/` 为准。
 
 ---
 

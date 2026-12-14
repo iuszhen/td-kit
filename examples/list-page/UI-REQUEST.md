@@ -1,81 +1,73 @@
-# 示例：付款单列表页
+# UI 协助需求 · 付款单列表页
 
-这是一个**合规样板**。AI 产出页面时，可以参照这个文件的写法和详略程度。
+> 生成时间：2026-12-14
+> 设计稿：`output/list-page/index.html`
+> 依据：tdesign-ai-kit `05-gaps/GAPS.md`
 
----
+## 缺口清单
 
-## 需求（模拟用户输入）
+### 🟢 GAP-007 · 列表项金额的排版权重（建议）
+
+- **位置**：列表项右侧金额
+- **当前实现**：`title-medium`（16px Semibold），自建 `cell-amount` 类
+- **为什么算缺口**：`Cell` 的 `__note` 没有「金额」这个语义，也没有配套的字号规范
+- **建议**：确认列表页金额是否统一用 16px Semibold，还是按金额大小分级
+- **优先级**：🟢 建议
+
+## 已用拼装方案处理的地方
+
+| 位置 | 库里没有 | 我的处理 | 需确认 |
+|---|---|---|---|
+| 页面容器 | 无「页面骨架」组件 | `page` / `page__scroll` flex 布局 | — |
+| 状态筛选条 | 无「筛选条」组件 | `filter-bar` 容器 + `t-tag--checked` 做选中态 | 是否该用 `DropdownMenu` |
+| 列表项金额 | `Cell` 无金额语义 | 自建 `cell-amount` 类 | 见上 |
+| 空态图标 | `Empty` 有 `__icon` 但没给默认图 | 用官方 `file` path 放大到 48px | 是否要专属空态插画 |
+
+## 需要 UI 确认的两件事
+
+### 1. 筛选用 CheckTag 还是 DropdownMenu
+
+当前用横向滚动的 CheckTag（4 个还能接受）。
+
+如果筛选项会超过 5 个，横滑体验会变差。
+
+**请确认**：列表页筛选，超过多少个之后改用 `DropdownMenu`？
+
+### 2. 列表项要不要显示更多字段
+
+当前每项显示：单号 + 收款单位 + 时间 + 金额 + 状态。
+
+**请确认**：是否需要加「申请部门」「款项性质」等字段？加了之后要用两行 description 还是换布局？
+
+## 组件使用清单
+
+| 组件 | 官方类名 | 用途 | 数量 |
+|---|---|---|---|
+| NavBar | `t-navbar__content` / `__left` / `__center` / `__right` | 顶部导航 | 1 |
+| Tag | `t-tag` / `--light` / `--default` / `--round` / `--checked` / `--warning` / `--success` / `--danger` / `__text` | 筛选项 + 状态 | 4 + N |
+| Cell | `t-cell` / `__title` / `__title-text` / `__description` / `__description-text` / `__note` / `__right` | 列表项 | 5 |
+| Empty | `t-empty` / `__icon` / `__description` | 空态 | 1 |
+
+## Token 使用
+
+全部走 `var(--td-*)`，共 26 个变量，无硬编码色值。
+
+## 自查结果
 
 ```
-做一个付款单列表页，375 宽。
-
-结构：
-1. 顶部导航，标题「付款单」，右侧「新建」文字按钮
-2. 状态筛选：全部 / 待审批 / 已通过 / 已驳回
-3. 列表项：单号、收款单位、时间、金额、状态标签
-4. 空态：没有数据时显示
-
-交互：点筛选切换列表内容。
+R1  无硬编码色值               ✅
+R2  用 26 个变量全部已定义      ✅
+R3  42 个 TDesign 类名，占比 88%  ✅
+R4  组件变体均已声明            ✅
+R5  UI-REQUEST.md 已交代        ✅
+R6  未发现替代品/emoji          ✅
+R7  未使用 scrollIntoView       ✅
+R4b 未混用 Element Plus         ✅
+R11 图标 path 全部来自官方包    ✅
 ```
 
----
+## 说明
 
-## 产出说明
+列表项用 `Cell` 的 `__title` + `__description` 承载左侧多行信息，`__note` 承载右侧金额和状态，`__right` 放箭头。
 
-### 用了哪些组件
-
-| 部位 | 组件 | 变体 |
-|---|---|---|
-| 导航栏 | NavBar 导航栏 - H5 | title=true, leftArrow=false, size=default, type=middle |
-| 筛选项 | CheckTag 可选标签 | variant=light, size=large, shape=square, checked 切换 |
-| 列表项容器 | Cell 单元格 | arrow=false, bordered=false |
-| 状态标签 | Tag 标签 | variant=light, size=large, shape=round（按状态换 theme） |
-| 空态 | Empty 空状态 | description=true |
-
-### 用了哪些 token
-
-全部从 `02-tokens/tokens.css` 取，没有硬编码：
-
-| 用途 | 变量 |
-|---|---|
-| 页面底 | `--td-bg-color-page` |
-| 卡片底 | `--td-bg-color-container` |
-| 分割线 | `--td-component-stroke` |
-| 主文字 | `--td-text-color-primary` |
-| 次文字 | `--td-text-color-secondary` |
-| 品牌色 | `--td-brand-color` |
-| 成功/警告/错误 | `--td-success-color` / `--td-warning-color` / `--td-error-color` |
-| 字号 | `--td-font-size-body-medium` / `-body-small` / `-mark-large` / `-title-medium` |
-| 圆角 | `--td-radius-medium` / `-round` |
-
-### 覆盖了哪些状态
-
-| 状态 | 是否实现 |
-|---|---|
-| 默认（有数据） | ✅ |
-| 空数据 | ✅ 筛「已驳回」以外的空组合可看到 |
-| 加载中 | ❌ 示例未做，实际页面必须补 Skeleton |
-| 错误 | ❌ 示例未做，实际页面必须补 |
-| 禁用 | ❌ 无禁用元素，不涉及 |
-
-### 缺口
-
-**无。** 所有元素都用现有组件实现。
-
----
-
-## 这个示例示范了什么
-
-1. **没有硬编码色值** —— 全部 `var(--td-*)`
-2. **没有自造组件** —— 每个部位都对应到 components.json 里的真实组件
-3. **没有 emoji 当图标** —— 空态用的是占位符 ▢，真实项目应换成 `Icons` 里的 `file-unknown`
-4. **移动端规格达标** —— 触控区 ≥44px，底部安全区留白
-5. **UI-REQUEST.md 明确写"无"** —— 没有缺口也要交代，不能让读者猜
-
----
-
-## 已知不足（示例刻意保留，供对照）
-
-- 空态图标用了 ▢ 占位，真实项目应该用 `05-gaps` 里说的图标组件
-- 没做加载态和错误态，实际页面按 `04-patterns/PATTERNS.md` P10 必须补
-- 筛选用了 `overflow-x: auto` 横滑，如果筛选项超过 5 个要考虑换 DropdownMenu
+这个组合能覆盖大部分列表场景，但 `__note` 里塞两行（金额 + 标签）属于扩展用法，需要 UI 确认是否可接受。

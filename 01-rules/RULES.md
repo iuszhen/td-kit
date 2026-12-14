@@ -57,6 +57,43 @@ token 分两层，**只准用语义层**：
 
 判断"有没有"看 `03-components/components.json` 的 `sets` 键。
 
+### 纯 HTML 原型里，组件表现为 `t-*` 类名
+
+这是 R3 的落地方式，也是最容易糊弄的地方。**HTML 里必须用官方类名**，不能用自己起的名字。
+
+```html
+<!-- ❌ 禁止：自己起的名字，看着像但不是组件 -->
+<div class="btn btn-primary">提交</div>
+<div class="card">
+  <div class="row"><span class="label">收款单位</span><span class="value">xxx</span></div>
+</div>
+
+<!-- ✅ 正确：官方类名 -->
+<button class="t-button t-button--primary t-button--size-medium">
+  <span class="t-button__content">提交</span>
+</button>
+<div class="t-cell-group">
+  <div class="t-cell">
+    <div class="t-cell__title"><span class="t-cell__title-text">收款单位</span></div>
+    <div class="t-cell__note">xxx</div>
+  </div>
+</div>
+```
+
+**类名从哪来**：`03-components/classnames.json` 的 `allClasses`（303 个），从官方样式表逐组件提取。
+
+**命名规则**：
+
+| 类型 | 格式 | 例子 |
+|---|---|---|
+| 基础类 | `t-组件名` | `t-button`、`t-cell`、`t-tag` |
+| 修饰符 | `t-组件名--变体` | `t-button--primary`、`t-tag--large` |
+| 元素 | `t-组件名__元素` | `t-button__content`、`t-cell__title` |
+
+**自查**：`check.js` 的 R3 规则会统计 `t-*` 类名占比，低于 15% 直接判不合格，等于 0 报「全是手搓的」。
+
+**注意**：业务布局容器（页面骨架、区块标题、底部操作栏）允许自建类名，因为它们不是 TDesign 组件。但要和 `t-*` 区分开，命名上不要用 `t-` 前缀。
+
 ---
 
 ## R4. 组件变体必须显式声明

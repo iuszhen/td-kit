@@ -6,146 +6,47 @@
 <title>付款单列表 · TDesign</title>
 <style>
 /* ==========================================================================
-   TDesign Mobile · 设计变量（CSS 版）
-   由 tokens.json 生成 · 2026-12-14
-   用法：在 HTML 里 <link> 或直接内联到 <style> 最前面
-   禁止：绕过这些变量直接写色值/字号/圆角
+   TDesign Mobile · 设计变量（语义层）
+   来源：tdesign-mobile-vue@1.5.0 官方样式表
    ========================================================================== */
-
 :root {
-  /* ---------- 品牌色 ---------- */
   --td-brand-color: #0052D9;
-  --td-brand-color-hover: #366EF4;
-  --td-brand-color-focus: #D9E1FF;
-  --td-brand-color-active: #003CAB;
-  --td-brand-color-disabled: #B5C7FF;
   --td-brand-color-light: #F2F3FF;
-  --td-brand-color-light-hover: #D9E1FF;
-
-  /* ---------- 警告色 ---------- */
   --td-warning-color: #E37318;
-  --td-warning-color-hover: #FA9550;
-  --td-warning-color-focus: #FFD9C2;
-  --td-warning-color-active: #BE5A00;
-  --td-warning-color-disabled: #FFB98C;
   --td-warning-color-light: #FFF1E9;
-  --td-warning-color-light-hover: #FFD9C2;
-
-  /* ---------- 错误色 ---------- */
   --td-error-color: #D54941;
-  --td-error-color-hover: #F6685D;
-  --td-error-color-focus: #FFD8D2;
-  --td-error-color-active: #AD352F;
-  --td-error-color-disabled: #FFB9B0;
   --td-error-color-light: #FFF0ED;
-  --td-error-color-light-hover: #FFD8D2;
-
-  /* ---------- 成功色 ---------- */
   --td-success-color: #2BA471;
-  --td-success-color-hover: #56C08D;
-  --td-success-color-focus: #C6F3D7;
-  --td-success-color-active: #008858;
-  --td-success-color-disabled: #92DAB2;
   --td-success-color-light: #E3F9E9;
-  --td-success-color-light-hover: #C6F3D7;
 
-  /* ---------- 背景色 ---------- */
   --td-bg-color-page: #EEEEEE;
   --td-bg-color-container: #FFFFFF;
   --td-bg-color-container-hover: #F3F3F3;
-  --td-bg-color-container-active: #E8E8E8;
-  --td-bg-color-container-select: #FFFFFF;
   --td-bg-color-secondarycontainer: #F3F3F3;
-  --td-bg-color-secondarycontainer-hover: #EEEEEE;
-  --td-bg-color-secondarycontainer-active: #DDDDDD;
-  --td-bg-color-component: #E8E8E8;
-  --td-bg-color-component-hover: #DDDDDD;
-  --td-bg-color-component-active: #A6A6A6;
-  --td-bg-color-component-disabled: #EEEEEE;
-  --td-bg-color-secondarycomponent: #DDDDDD;
-  --td-bg-color-secondarycomponent-hover: #C6C6C6;
-  --td-bg-color-secondarycomponent-active: #A6A6A6;
-  --td-bg-color-specialcomponent: #FFFFFF;
 
-  /* ---------- 文本色 ---------- */
   --td-text-color-primary: rgba(0, 0, 0, 0.9);
   --td-text-color-secondary: rgba(0, 0, 0, 0.6);
   --td-text-color-placeholder: rgba(0, 0, 0, 0.4);
-  --td-text-color-disabled: rgba(0, 0, 0, 0.26);
   --td-text-color-anti: #FFFFFF;
   --td-text-color-brand: #0052D9;
-  --td-text-color-link: #003CAB;
-  --td-text-color-watermark: rgba(0, 0, 0, 0.1);
 
-  /* ---------- 线条 ---------- */
   --td-component-stroke: #E8E8E8;
   --td-component-border: #DDDDDD;
 
-  /* ---------- 遮罩 ---------- */
-  --td-mask-active: rgba(0, 0, 0, 0.6);
-  --td-mask-disabled: rgba(255, 255, 255, 0.6);
-  --td-mask-background: rgba(255, 255, 255, 0.96);
-
-  /* ---------- 字体 ---------- */
-  --td-font-family: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --td-font-family: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", sans-serif;
   --td-font-weight-semibold: 600;
   --td-font-weight-regular: 400;
 
-  /* 字号 / 行高（成对使用） */
-  --td-font-size-display-large: 64px;      --td-line-height-display-large: 72px;
-  --td-font-size-display-medium: 48px;     --td-line-height-display-medium: 56px;
-  --td-font-size-headline-large: 36px;     --td-line-height-headline-large: 44px;
-  --td-font-size-headline-medium: 28px;    --td-line-height-headline-medium: 36px;
-  --td-font-size-headline-small: 24px;     --td-line-height-headline-small: 32px;
-  --td-font-size-title-extralarge: 20px;   --td-line-height-title-extralarge: 28px;
-  --td-font-size-title-large: 18px;        --td-line-height-title-large: 26px;
-  --td-font-size-title-medium: 16px;       --td-line-height-title-medium: 24px;
-  --td-font-size-title-small: 14px;        --td-line-height-title-small: 22px;
-  --td-font-size-body-large: 16px;         --td-line-height-body-large: 24px;
-  --td-font-size-body-medium: 14px;        --td-line-height-body-medium: 22px;
-  --td-font-size-body-small: 12px;         --td-line-height-body-small: 20px;
-  --td-font-size-body-extrasmall: 10px;    --td-line-height-body-extrasmall: 16px;
-  --td-font-size-mark-large: 16px;         --td-line-height-mark-large: 24px;
-  --td-font-size-mark-medium: 14px;        --td-line-height-mark-medium: 22px;
-  --td-font-size-mark-small: 12px;         --td-line-height-mark-small: 20px;
-  --td-font-size-link-large: 16px;         --td-line-height-link-large: 24px;
-  --td-font-size-link-medium: 14px;        --td-line-height-link-medium: 22px;
-  --td-font-size-link-small: 12px;         --td-line-height-link-small: 20px;
+  --td-font-size-title-medium: 16px; --td-line-height-title-medium: 24px;
+  --td-font-size-body-medium: 14px;  --td-line-height-body-medium: 22px;
+  --td-font-size-body-small: 12px;   --td-line-height-body-small: 20px;
 
-  /* ---------- 圆角 ---------- */
   --td-radius-small: 2px;
-  --td-radius-default: 3px;
   --td-radius-medium: 6px;
-  --td-radius-large: 9px;
-  --td-radius-extralarge: 12px;
   --td-radius-round: 999px;
-
-  /* ---------- 阴影 ---------- */
-  --td-shadow-1: 0 1px 2px rgba(0,0,0,.05), 0 2px 4px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.04);
-  --td-shadow-2: 0 2px 6px rgba(0,0,0,.05), 0 4px 8px rgba(0,0,0,.06), 0 2px 4px rgba(0,0,0,.1);
-  --td-shadow-3: 0 4px 12px rgba(0,0,0,.05), 0 8px 16px rgba(0,0,0,.04), 0 2px 6px rgba(0,0,0,.08);
-
-  /* ---------- 间距（4 的倍数） ---------- */
-  --td-space-xxs: 2px;
-  --td-space-xs: 4px;
-  --td-space-s: 8px;
-  --td-space-m: 12px;
-  --td-space-l: 16px;
-  --td-space-xl: 20px;
-  --td-space-xxl: 24px;
-  --td-space-xxxl: 32px;
 }
 
-/* ==========================================================================
-   基础重置
-   ========================================================================== */
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 body {
   margin: 0;
@@ -159,201 +60,308 @@ body {
 }
 
 /* ==========================================================================
-   缺口占位块（RULES.md R5）
-   组件库没有的东西，用这个标出来，不许自己糊
+   页面骨架
    ========================================================================== */
-
-.td-gap {
+.page {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--td-space-xs);
-  min-height: 88px;
-  padding: var(--td-space-l);
-  background: repeating-linear-gradient(
-    45deg,
-    rgba(227, 115, 24, 0.04),
-    rgba(227, 115, 24, 0.04) 8px,
-    transparent 8px,
-    transparent 16px
-  );
-  border: 1px dashed var(--td-warning-color);
-  border-radius: var(--td-radius-medium);
+  height: 100dvh;
+  background: var(--td-bg-color-page);
+}
+.page__scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
-.td-gap__label {
-  font-size: var(--td-font-size-body-small);
-  line-height: var(--td-line-height-body-small);
-  font-weight: var(--td-font-weight-semibold);
-  color: var(--td-warning-color);
-}
-
-.td-gap__placeholder {
-  font-size: var(--td-font-size-body-small);
-  line-height: var(--td-line-height-body-small);
-  color: var(--td-text-color-placeholder);
-  text-align: center;
-}
-
-
-/* ===== 页面骨架 P1 ===== */
-body { margin: 0; background: var(--td-bg-color-page); }
-.page { display: flex; flex-direction: column; height: 100dvh; }
-
-/* ===== 导航 P1 ===== */
-.nav {
+/* ==========================================================================
+   TDesign NavBar（官方类名）
+   ========================================================================== */
+.navbar {
+  background: var(--td-bg-color-container);
+  border-bottom: 1px solid var(--td-component-stroke);
   flex-shrink: 0;
-  display: flex; align-items: center; justify-content: space-between;
-  height: 44px; padding: 0 var(--td-space-l);
-  background: var(--td-bg-color-container);
-  border-bottom: 1px solid var(--td-component-stroke);
 }
-.nav__title { font-size: var(--td-font-size-title-medium); font-weight: var(--td-font-weight-semibold); color: var(--td-text-color-primary); }
-.nav__action { font-size: var(--td-font-size-body-medium); color: var(--td-text-color-brand); }
-
-/* ===== 滚动区 ===== */
-.scroll { flex: 1; overflow-y: auto; overscroll-behavior-y: contain; padding-bottom: calc(var(--td-space-l) + env(safe-area-inset-bottom, 0px)); }
-
-/* ===== 筛选 ===== */
-.filter {
-  display: flex; gap: var(--td-space-s); overflow-x: auto;
-  padding: var(--td-space-m) var(--td-space-l);
-  background: var(--td-bg-color-container);
-  border-bottom: 1px solid var(--td-component-stroke);
+.t-navbar__content {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 16px;
 }
-.filter::-webkit-scrollbar { display: none; }
-.chip {
-  flex-shrink: 0; height: 32px; padding: 0 var(--td-space-m);
-  display: inline-flex; align-items: center;
-  border-radius: var(--td-radius-medium);
-  background: var(--td-bg-color-secondarycontainer);
+.t-navbar__left, .t-navbar__right {
+  display: flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
   color: var(--td-text-color-primary);
-  font-family: var(--td-font-family); font-size: var(--td-font-size-body-small);
-  border: 1px solid transparent; cursor: pointer;
+}
+.t-navbar__right { justify-content: flex-end; }
+.t-navbar__center {
+  flex: 1;
+  text-align: center;
+  font-size: var(--td-font-size-title-medium);
+  font-weight: var(--td-font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-navbar__center-title {
+  font-size: var(--td-font-size-title-medium);
+  font-weight: var(--td-font-weight-semibold);
+}
+.icon { display: inline-block; width: 24px; height: 24px; flex-shrink: 0; }
+.icon--sm { width: 16px; height: 16px; }
+.t-icon-chevron-left { display: none; }
+
+/* ==========================================================================
+   TDesign Tag / CheckTag（官方类名）· 用作筛选项
+   ========================================================================== */
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 16px;
+  background: var(--td-bg-color-container);
+  border-bottom: 1px solid var(--td-component-stroke);
+  scrollbar-width: none;
+}
+.filter-bar::-webkit-scrollbar { display: none; }
+
+.t-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--td-radius-default);
+  font-size: var(--td-font-size-body-small);
+  white-space: nowrap;
+  padding: 0 9px;
+  height: 28px;
+  line-height: 26px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  flex-shrink: 0;
   transition: all .15s;
 }
-.chip[aria-selected="true"] {
+.t-tag--round { border-radius: var(--td-radius-round); }
+.t-tag--light.t-tag--default {
+  background: var(--td-bg-color-secondarycontainer);
+  color: var(--td-text-color-secondary);
+}
+.t-tag--checked {
   background: var(--td-brand-color-light);
   color: var(--td-brand-color);
   border-color: var(--td-brand-color);
 }
+.t-tag--light.t-tag--warning { background: var(--td-warning-color-light); color: var(--td-warning-color); }
+.t-tag--light.t-tag--success { background: var(--td-success-color-light); color: var(--td-success-color); }
+.t-tag--light.t-tag--danger  { background: var(--td-error-color-light);  color: var(--td-error-color); }
+.t-tag__text { display: inline-block; }
 
-/* ===== 列表 P6 ===== */
-.list { background: var(--td-bg-color-container); }
-.item {
-  display: flex; align-items: flex-start; gap: var(--td-space-m);
-  padding: var(--td-space-m) var(--td-space-l);
-  position: relative; cursor: pointer;
-  transition: background .15s;
+/* ==========================================================================
+   TDesign Cell（官方类名）
+   ========================================================================== */
+.t-cell-group { background: var(--td-bg-color-container); }
+.t-cell {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  background: var(--td-bg-color-container);
+  cursor: pointer;
 }
-.item:active { background: var(--td-bg-color-container-active); }
-.item + .item::before {
-  content: ''; position: absolute; left: var(--td-space-l); right: var(--td-space-l); top: 0;
-  height: 1px; background: var(--td-component-stroke); transform: scaleY(.5);
+.t-cell::after {
+  content: '';
+  position: absolute;
+  left: 16px; right: 16px; bottom: 0;
+  height: 1px;
+  background: var(--td-component-stroke);
+  transform: scaleY(.5);
 }
-.item__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--td-space-xs); }
-.item__title { font-size: var(--td-font-size-body-medium); color: var(--td-text-color-primary); }
-.item__sub { font-size: var(--td-font-size-body-small); color: var(--td-text-color-secondary); }
-.item__amount { font-size: var(--td-font-size-mark-large); font-weight: var(--td-font-weight-semibold); color: var(--td-text-color-primary); font-variant-numeric: tabular-nums; }
+.t-cell:last-child::after { display: none; }
+.t-cell:active { background: var(--td-bg-color-container-hover); }
+.t-cell__title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.t-cell__title-text {
+  display: block;
+  font-size: var(--td-font-size-body-medium);
+  line-height: var(--td-line-height-body-medium);
+  color: var(--td-text-color-primary);
+}
+.t-cell__description {
+  font-size: var(--td-font-size-body-small);
+  line-height: var(--td-line-height-body-small);
+  color: var(--td-text-color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-cell__description-text { display: block; }
+.t-cell__note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.t-cell__right {
+  display: flex;
+  align-items: center;
+  color: var(--td-text-color-placeholder);
+  padding-top: 2px;
+}
 
-/* ===== Tag P7 ===== */
-.tag {
-  display: inline-flex; align-items: center; height: 24px; padding: 0 var(--td-space-s);
-  border-radius: var(--td-radius-round);
-  font-size: var(--td-font-size-body-small); white-space: nowrap;
+/* 金额 */
+.cell-amount {
+  font-size: var(--td-font-size-title-medium);
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-text-color-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.tag--success { background: var(--td-success-color-light); color: var(--td-success-color); }
-.tag--warning { background: var(--td-warning-color-light); color: var(--td-warning-color); }
-.tag--danger { background: var(--td-error-color-light); color: var(--td-error-color); }
 
-/* ===== 空态 ===== */
-.empty {
-  display: flex; flex-direction: column; align-items: center; gap: var(--td-space-s);
-  padding: 80px var(--td-space-l); text-align: center;
+/* ==========================================================================
+   TDesign Empty（官方类名）
+   ========================================================================== */
+.t-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 80px 16px;
 }
-.empty__icon { font-size: 48px; opacity: .2; }
-.empty__text { font-size: var(--td-font-size-body-medium); color: var(--td-text-color-secondary); }
+.t-empty__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--td-component-border);
+}
+.t-empty__description {
+  font-size: var(--td-font-size-body-medium);
+  color: var(--td-text-color-secondary);
+}
 
 /* 桌面预览壳 */
 @media (min-width: 461px) {
-  body { display: flex; align-items: center; justify-content: center; background: #E9E9EC; }
-  .page { width: 375px; height: 812px; border-radius: 40px; overflow: hidden; box-shadow: 0 0 0 10px #1B1B1F, 0 24px 60px -10px rgba(0,0,0,.4); }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: #E9E9EC;
+  }
+  .page {
+    width: 375px;
+    height: 812px;
+    border-radius: 40px;
+    overflow: hidden;
+    box-shadow: 0 0 0 10px #1B1B1F, 0 24px 60px -10px rgba(0,0,0,.4);
+  }
 }
 </style>
 </head>
 <body>
 
 <div class="page">
-  <header class="nav">
-    <span class="nav__title">付款单</span>
-    <span class="nav__action">新建</span>
-  </header>
+  <nav class="navbar">
+    <div class="t-navbar__content">
+      <div class="t-navbar__left"></div>
+      <div class="t-navbar__center"><span class="t-navbar__center-title">付款单</span></div>
+      <div class="t-navbar__right"></div>
+    </div>
+  </nav>
 
-  <div class="filter" role="tablist">
-    <button class="chip" aria-selected="true">全部</button>
-    <button class="chip" aria-selected="false">待审批</button>
-    <button class="chip" aria-selected="false">已通过</button>
-    <button class="chip" aria-selected="false">已驳回</button>
+  <div class="filter-bar" id="filterBar">
+    <span class="t-tag t-tag--light t-tag--default t-tag--round t-tag--checked" data-filter="all">
+      <span class="t-tag__text">全部</span>
+    </span>
+    <span class="t-tag t-tag--light t-tag--default t-tag--round" data-filter="pending">
+      <span class="t-tag__text">待审批</span>
+    </span>
+    <span class="t-tag t-tag--light t-tag--default t-tag--round" data-filter="done">
+      <span class="t-tag__text">已通过</span>
+    </span>
+    <span class="t-tag t-tag--light t-tag--default t-tag--round" data-filter="rejected">
+      <span class="t-tag__text">已驳回</span>
+    </span>
   </div>
 
-  <main class="scroll">
-    <div class="list" id="list"></div>
+  <main class="page__scroll">
+    <div class="t-cell-group" id="list"></div>
   </main>
 </div>
 
 <script>
-const DATA = [
-  { no: 'FK20261214003', amount: 20582.52, entity: '湛江市龙源电力科技有限公司', status: 'pending', time: '12-14 15:17' },
-  { no: 'FK20261214002', amount: 8600.00, entity: '深圳市恒通智能设备有限公司', status: 'done', time: '12-14 11:03' },
-  { no: 'FK20261213001', amount: 158000.00, entity: '广州鑫晟信息技术有限公司', status: 'done', time: '12-13 16:48' },
-  { no: 'FK20261212005', amount: 3200.00, entity: '上海云趣网络科技有限公司', status: 'rejected', time: '12-12 09:22' },
-  { no: 'FK20261212001', amount: 46000.00, entity: '北京金石律师事务所', status: 'pending', time: '12-12 08:15' }
-];
+(function () {
+  var DATA = [
+    { no: 'FK20261214003', amount: 20582.52,  entity: '湛江市龙源电力科技有限公司', status: 'pending',  time: '12-14 15:17' },
+    { no: 'FK20261214002', amount: 8600.00,   entity: '深圳市恒通智能设备有限公司', status: 'done',     time: '12-14 11:03' },
+    { no: 'FK20261213001', amount: 158000.00, entity: '广州鑫晟信息技术有限公司',   status: 'done',     time: '12-13 16:48' },
+    { no: 'FK20261212005', amount: 3200.00,   entity: '上海云趣网络科技有限公司',   status: 'rejected', time: '12-12 09:22' },
+    { no: 'FK20261212001', amount: 46000.00,  entity: '北京金石律师事务所',         status: 'pending',  time: '12-12 08:15' }
+  ];
 
-const STATUS_MAP = {
-  pending: { cls: 'tag--warning', text: '待审批' },
-  done: { cls: 'tag--success', text: '已通过' },
-  rejected: { cls: 'tag--danger', text: '已驳回' }
-};
+  var STATUS = {
+    pending:  { cls: 't-tag--warning', text: '待审批' },
+    done:     { cls: 't-tag--success', text: '已通过' },
+    rejected: { cls: 't-tag--danger',  text: '已驳回' }
+  };
 
-const fmt = n => n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-function render(filter) {
-  const list = document.getElementById('list');
-  const rows = filter === 'all' ? DATA : DATA.filter(d => d.status === filter);
-
-  if (!rows.length) {
-    list.innerHTML = '<div class="empty"><div class="empty__icon">▢</div><div class="empty__text">暂无付款单</div></div>';
-    return;
+      function fmt(n) {
+    return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  list.innerHTML = rows.map(d => {
-    const s = STATUS_MAP[d.status];
-    return `<div class="item">
-      <div class="item__main">
-        <span class="item__title">${d.no}</span>
-        <span class="item__sub">${d.entity}</span>
-        <span class="item__sub">${d.time}</span>
-      </div>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
-        <span class="item__amount">¥${fmt(d.amount)}</span>
-        <span class="tag ${s.cls}">${s.text}</span>
-      </div>
-    </div>`;
-  }).join('');
-}
+  function render(filter) {
+    var list = document.getElementById('list');
+    var rows = filter === 'all' ? DATA : DATA.filter(function (d) { return d.status === filter; });
 
-document.querySelectorAll('.chip').forEach(chip => {
-  chip.addEventListener('click', () => {
-    document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-selected', 'false'));
-    chip.setAttribute('aria-selected', 'true');
-    const map = { '全部': 'all', '待审批': 'pending', '已通过': 'done', '已驳回': 'rejected' };
-    render(map[chip.textContent]);
+    if (!rows.length) {
+      list.innerHTML =
+        '<div class="t-empty">' +
+          '<div class="t-empty__icon">' +
+            '<svg viewBox="0 0 24 24" fill="currentColor" style="width:48px;height:48px"><path d="M3 1H15.4142L21 6.58579V23H3V1ZM5 3V21H19V9H13V3H5ZM15 3.41421V7H18.5858L15 3.41421Z"/></svg>' +
+          '</div>' +
+          '<div class="t-empty__description">暂无付款单</div>' +
+        '</div>';
+      return;
+    }
+
+    list.innerHTML = rows.map(function (d) {
+      var s = STATUS[d.status];
+      return '<div class="t-cell">' +
+        '<div class="t-cell__title">' +
+          '<span class="t-cell__title-text">' + d.no + '</span>' +
+          '<span class="t-cell__description"><span class="t-cell__description-text">' + d.entity + '</span></span>' +
+          '<span class="t-cell__description"><span class="t-cell__description-text">' + d.time + '</span></span>' +
+        '</div>' +
+        '<div class="t-cell__note">' +
+          '<span class="cell-amount">¥ ' + fmt(d.amount) + '</span>' +
+          '<span class="t-tag t-tag--light ' + s.cls + ' t-tag--round">' +
+            '<span class="t-tag__text">' + s.text + '</span>' +
+          '</span>' +
+        '</div>' +
+        '<div class="t-cell__right">' +
+          '<svg class="icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M15.9144 17.5L10.4144 12L15.9144 6.50003L14.5002 5.08582L7.58594 12L14.5002 18.9142L15.9144 17.5Z"/></svg>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  document.getElementById('filterBar').addEventListener('click', function (e) {
+    var tag = e.target.closest('.t-tag');
+    if (!tag) return;
+    this.querySelectorAll('.t-tag').forEach(function (t) { t.classList.remove('t-tag--checked'); });
+    tag.classList.add('t-tag--checked');
+    render(tag.getAttribute('data-filter'));
   });
-});
 
-render('all');
+  render('all');
+})();
 </script>
 </body>
 </html>

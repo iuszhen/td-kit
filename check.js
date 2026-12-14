@@ -97,6 +97,101 @@ if (undefVars.length) {
   passes.push(`R2 用了 ${usedVars.length} 个变量，全部已定义`);
 }
 
+/* ------- R3: 是否真的用了 TDesign 组件类名 ------- */
+// 纯 HTML 原型里，TDesign 组件表现为 t-* 类名。
+// 如果一个页面全是自造类名（row / card / item），说明是手搓的，不是调用组件。
+const classnamesPath = path.join(root, '03-components/classnames.json');
+if (fs.existsSync(classnamesPath)) {
+  const cn = JSON.parse(fs.readFileSync(classnamesPath, 'utf8'));
+
+  // 收集所有合法 t-* 类名（优先用 allClasses 扁平列表）
+  const validClasses = new Set();
+  if (Array.isArray(cn.allClasses) && cn.allClasses.length) {
+    cn.allClasses.forEach(c => validClasses.add(c));
+  } else {
+    for (const comp of Object.values(cn.components || {})) {
+      (comp.base || []).forEach(c => validClasses.add(c));
+      (comp.modifiers || []).forEach(c => validClasses.add(c));
+      (comp.elements || []).forEach(c => validClasses.add(c));
+    }
+  }
+
+  // 从 HTML 里抓所有 class 属性
+  const classAttrs = withoutTokenDefs.match(/class=["']([^"']+)["']/g) || [];
+  const htmlClasses = [];
+  for (const attr of classAttrs) {
+    const m = attr.match(/class=["']([^"']+)["']/);
+    if (m) m[1].split(/\s+/).forEach(c => { if (c) htmlClasses.push(c); });
+  }
+
+  // 统计
+  const tClasses = htmlClasses.filter(c => c.startsWith('t-'));
+  const validTClasses = tClasses.filter(c => validClasses.has(c));
+  const invalidTClasses = tClasses.filter(c => !validClasses.has(c));
+  const customClasses = htmlClasses.filter(c => !c.startsWith('t-'));
+
+  // 判定：页面里的组件类名覆盖率
+  const totalClassCount = htmlClasses.length;
+  const tRatio = totalClassCount > 0 ? tClasses.length / totalClassCount : 0;
+
+  if (tClasses.length === 0) {
+    problems.push({
+      rule: 'R3',
+      msg: `完全没有使用 TDesign 组件类名（t-*）。页面共 ${totalClassCount} 个类名，全是自造命名，说明组件是手搓的不是调用的`,
+      samples: [...new Set(customClasses)].slice(0, 8)
+    });
+  } else if (tRatio < 0.15) {
+    problems.push({
+      rule: 'R3',
+      msg: `TDesign 组件类名占比过低（${(tRatio * 100).toFixed(1)}%，${tClasses.length}/${totalClassCount}），疑似大部分组件是手搓的`
+    });
+  } else if (invalidTClasses.length > 0) {
+    problems.push({
+      rule: 'R3',
+      msg: `${invalidTClasses.length} 个 t-* 类名不在官方清单内（拼错或不存在）`,
+      samples: [...new Set(invalidTClasses)].slice(0, 8)
+    });
+  } else {
+    passes.push(`R3 用了 ${validTClasses.length} 个 TDesign 类名，占比 ${(tRatio * 100).toFixed(0)}%`);
+  }
+} else {
+  passes.push('R3 跳过（未找到 classnames.json）');
+}
+
+/* ------- R4: 变体必须显式声明 ------- */
+// 检查 t-button / t-tag 等是否有对应的 modifier 类名
+// 注意：只检查 HTML 里静态写的 class，跳过 JS 模板字符串里拼接的（如 't-tag ' + s.cls）
+const VARIANTS_REQUIRED = {
+  't-button': ['--primary', '--default', '--light', '--danger'],
+  't-tag': ['--primary', '--default', '--warning', '--danger', '--success'],
+};
+const missingVariants = [];
+for (const [base, mods] of Object.entries(VARIANTS_REQUIRED)) {
+  const re = new RegExp(`class=["'][^"']*\\b${base}\\b(?![-_])[^"']*["']`, 'g');
+  const instances = withoutTokenDefs.match(re) || [];
+  for (const inst of instances) {
+    // 跳过被截断或含拼接的（JS 里 't-tag ' + s.cls 这类无法静态判断）
+    if (/\+|\$\{/.test(inst)) continue;
+    // class 属性里如果一个 modifier 都没有，且属性在字符串中被截断（没有闭合引号），也跳过
+    const modCount = mods.filter(m => inst.includes(base + m)).length;
+    const hasGhost = inst.includes(base + '--ghost');
+    // 检查是否有任何 -- 修饰符（不限于白名单，比如 --round --checked）
+    const hasAnyModifier = new RegExp(`${base}--[a-z]`).test(inst);
+    if (modCount === 0 && !hasGhost && !hasAnyModifier) {
+      missingVariants.push(inst.slice(0, 60));
+    }
+  }
+}
+if (missingVariants.length) {
+  problems.push({
+    rule: 'R4',
+    msg: `${missingVariants.length} 处组件没写变体类名（如 t-button 缺 t-button--primary）`,
+    samples: missingVariants.slice(0, 3)
+  });
+} else {
+  passes.push('R4 组件变体均已声明');
+}
+
 /* ------- R5: 缺口标记 ------- */
 const gapCount = (html.match(/class="td-gap"/g) || []).length;
 const dir = path.dirname(target);
@@ -184,24 +279,63 @@ if (/\.vue$/.test(target)) {
 /* ------- R11: 图标规范 ------- */
 const iconData = require(path.join(root, '03-components/components.json')).icons;
 
-// 11.1 自绘 SVG（排除 logo 类和刻意的装饰插画）
-const svgBlocks = withoutTokenDefs.match(/<svg[\s\S]{0,400}?<\/svg>/g) || [];
+// 加载官方图标 path 数据（用于判定 SVG 是否来自官方）
+let officialPaths = new Set();
+const officialPathFile = path.join(root, '03-components/icons/official-paths.json');
+if (fs.existsSync(officialPathFile)) {
+  try {
+    const op = JSON.parse(fs.readFileSync(officialPathFile, 'utf8'));
+    Object.values(op.icons || {}).forEach(d => {
+      // 去掉空白后比对，避免格式差异导致误判
+      officialPaths.add(d.replace(/\s+/g, ''));
+    });
+  } catch (e) { /* 忽略 */ }
+}
+
+// 11.1 自绘 SVG（排除官方图标、logo 类和装饰插画）
+const svgBlocks = withoutTokenDefs.match(/<svg[\s\S]{0,1200}?<\/svg>/g) || [];
+
+// JS 里用常量拼 path 的写法（var ICON = 'M...' 再 innerHTML 拼接），
+// 这类无法静态解析，改为检查「JS 里定义的所有 path 数据是否都来自官方」
+const jsPathConsts = [];
+const jsPathRe = /(?:var|let|const)\s+\w*ICON\w*\s*=\s*['"]([MmlLhvHVzZ0-9.\-\s]+)['"]/gi;
+let jm;
+while ((jm = jsPathRe.exec(html)) !== null) {
+  jsPathConsts.push(jm[1].replace(/\s+/g, ''));
+}
+
 const selfDrawn = svgBlocks.filter(s => {
-  // 图标级 SVG 特征：viewBox 在 16~32 之间，路径简单
+  // 图标级 SVG 特征：viewBox 在 12~40 之间
   const vb = s.match(/viewBox=["']0\s+0\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)["']/);
   if (!vb) return false;
-  const [_, w, h] = vb;
-  const n = Math.max(parseFloat(w), parseFloat(h));
-  return n >= 12 && n <= 40; // 图标尺寸区间
+  const n = Math.max(parseFloat(vb[1]), parseFloat(vb[2]));
+  if (n < 12 || n > 40) return false;
+
+  // 如果 path 数据来自官方图标包，算合法
+  const paths = [...s.matchAll(/\bd=["']([^"']+)["']/g)].map(m => m[1].replace(/\s+/g, ''));
+  if (paths.length && paths.every(p => officialPaths.has(p))) return false;
+
+  // 用 stroke 画的自定义线条图标，一定是自绘
+  return true;
 });
+
+// JS 常量里的 path 也要校验
+const badJsPaths = jsPathConsts.filter(p => !officialPaths.has(p));
+if (badJsPaths.length) {
+  problems.push({
+    rule: 'R11',
+    msg: `JS 里定义了 ${badJsPaths.length} 个非官方 path 常量`,
+    samples: badJsPaths.slice(0, 3).map(p => p.slice(0, 40) + '…')
+  });
+}
 if (selfDrawn.length > 0) {
   problems.push({
     rule: 'R11',
-    msg: `发现 ${selfDrawn.length} 处疑似自绘图标 SVG（库里有 ${iconData.total} 个图标，没有就标缺口）`,
-    samples: selfDrawn.slice(0, 3).map(s => s.slice(0, 70) + '…')
+    msg: `发现 ${selfDrawn.length} 处自绘图标 SVG（官方 path 数据见 03-components/icons/official-paths.json）`,
+    samples: selfDrawn.slice(0, 3).map(s => s.slice(0, 70).replace(/\s+/g, ' ') + '…')
   });
 } else {
-  passes.push('R11 未发现自绘图标 SVG');
+  passes.push(`R11 未发现自绘图标 SVG（官方 path 库 ${officialPaths.size} 个）`);
 }
 
 // 11.2 emoji 作图标（R6 已查，这里补位图 emoji 常见区段）

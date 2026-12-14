@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>新建付款申请 · TDesign</title>
+<style>
+/* ==========================================================================
+   TDesign Mobile · 设计变量（语义层）
+   来源：tdesign-mobile-vue@1.5.0 官方样式表
+   ========================================================================== */
+:root {
+  --td-brand-color: #0052D9;
+  --td-brand-color-light: #F2F3FF;
+  --td-brand-color-disabled: #B5C7FF;
+  --td-warning-color: #E37318;
+  --td-warning-color-light: #FFF1E9;
+  --td-error-color: #D54941;
+  --td-error-color-light: #FFF0ED;
+  --td-success-color: #2BA471;
+  --td-success-color-light: #E3F9E9;
+
+  --td-bg-color-page: #EEEEEE;
+  --td-bg-color-container: #FFFFFF;
+  --td-bg-color-container-hover: #F3F3F3;
+  --td-bg-color-secondarycontainer: #F3F3F3;
+  --td-bg-color-component: #E8E8E8;
+
+  --td-text-color-primary: rgba(0, 0, 0, 0.9);
+  --td-text-color-secondary: rgba(0, 0, 0, 0.6);
+  --td-text-color-placeholder: rgba(0, 0, 0, 0.4);
+  --td-text-color-disabled: rgba(0, 0, 0, 0.26);
+  --td-text-color-anti: #FFFFFF;
+  --td-text-color-brand: #0052D9;
+
+  --td-component-stroke: #E8E8E8;
+  --td-component-border: #DDDDDD;
+  --td-mask-active: rgba(0, 0, 0, 0.6);
+
+  --td-font-family: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", sans-serif;
+  --td-font-weight-semibold: 600;
+  --td-font-weight-regular: 400;
+
+  --td-font-size-title-medium: 16px; --td-line-height-title-medium: 24px;
+  --td-font-size-title-small: 14px;  --td-line-height-title-small: 22px;
+  --td-font-size-body-large: 16px;   --td-line-height-body-large: 24px;
+  --td-font-size-body-medium: 14px;  --td-line-height-body-medium: 22px;
+  --td-font-size-body-small: 12px;   --td-line-height-body-small: 20px;
+
+  --td-radius-small: 2px;
+  --td-radius-default: 3px;
+  --td-radius-medium: 6px;
+  --td-radius-large: 9px;
+  --td-radius-extralarge: 12px;
+  --td-radius-round: 999px;
+
+  --td-shadow-2: 0 2px 6px rgba(0,0,0,.05), 0 4px 8px rgba(0,0,0,.06);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  margin: 0;
+  font-family: var(--td-font-family);
+  font-size: var(--td-font-size-body-medium);
+  line-height: var(--td-line-height-body-medium);
+  color: var(--td-text-color-primary);
+  background: var(--td-bg-color-page);
+  -webkit-font-smoothing: antialiased;
+  text-wrap: pretty;
+}
+
+/* ==========================================================================
+   页面骨架
+   ========================================================================== */
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--td-bg-color-page);
+}
+.page__scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ==========================================================================
+   TDesign NavBar（官方类名）
+   ========================================================================== */
+.navbar {
+  background: var(--td-bg-color-container);
+  border-bottom: 1px solid var(--td-component-stroke);
+  flex-shrink: 0;
+}
+.t-navbar__content {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 16px;
+}
+.t-navbar__left, .t-navbar__right {
+  display: flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--td-text-color-primary);
+}
+.t-navbar__right { justify-content: flex-end; }
+.t-navbar__center {
+  flex: 1;
+  text-align: center;
+  font-size: var(--td-font-size-title-medium);
+  font-weight: var(--td-font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-navbar__center-title {
+  font-size: var(--td-font-size-title-medium);
+  font-weight: var(--td-font-weight-semibold);
+}
+.t-navbar__left-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -12px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--td-text-color-primary);
+  padding: 0;
+}
+.icon { display: inline-block; width: 24px; height: 24px; flex-shrink: 0; }
+.icon--sm { width: 16px; height: 16px; }
+
+/* ==========================================================================
+   TDesign Input（官方类名）
+   结构：t-input > t-input__wrap > (__label | __content > __control)
+   ========================================================================== */
+.t-input {
+  padding: 16px;
+  background: var(--td-bg-color-container);
+  position: relative;
+}
+.t-input::after {
+  content: '';
+  position: absolute;
+  left: 16px; right: 16px; bottom: 0;
+  height: 1px;
+  background: var(--td-component-stroke);
+  transform: scaleY(.5);
+}
+.t-input:last-child::after { display: none; }
+.t-input__wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+}
+.t-input__label {
+  flex-shrink: 0;
+  font-size: var(--td-font-size-body-medium);
+  line-height: var(--td-line-height-body-medium);
+  color: var(--td-text-color-secondary);
+  min-width: 84px;
+}
+.t-input__content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.t-input__wrap--suffix .t-input__content { justify-content: flex-end; }
+.t-input__control {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--td-font-family);
+  font-size: var(--td-font-size-body-medium);
+  line-height: var(--td-line-height-body-medium);
+  color: var(--td-text-color-primary);
+  text-align: right;
+  padding: 0;
+  min-height: 24px;
+}
+.t-input__control::placeholder { color: var(--td-text-color-placeholder); }
+.t-input__control--read-only { color: var(--td-text-color-primary); }
+.t-input--error .t-input__label { color: var(--td-error-color); }
+.t-input--error .t-input__control { color: var(--td-error-color); }
+.t-input__tips {
+  margin-top: 4px;
+  padding-left: 96px;
+  font-size: var(--td-font-size-body-small);
+  line-height: var(--td-line-height-body-small);
+  color: var(--td-error-color);
+}
+.t-input__wrap--suffix-icon { color: var(--td-text-color-placeholder); }
+
+/* 必填星号 */
+.input-required::before {
+  content: '*';
+  color: var(--td-error-color);
+  margin-right: 2px;
+}
+
+/* ==========================================================================
+   TDesign Cell（官方类名）
+   ========================================================================== */
+.t-cell-group { background: var(--td-bg-color-container); }
+.t-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  min-height: 56px;
+  background: var(--td-bg-color-container);
+  cursor: pointer;
+}
+.t-cell::after {
+  content: '';
+  position: absolute;
+  left: 16px; right: 16px; bottom: 0;
+  height: 1px;
+  background: var(--td-component-stroke);
+  transform: scaleY(.5);
+}
+.t-cell:last-child::after { display: none; }
+.t-cell:active { background: var(--td-bg-color-container-hover); }
+.t-cell__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--td-font-size-body-medium);
+  color: var(--td-text-color-secondary);
+}
+.t-cell__title-text { display: block; }
+.t-cell__note {
+  font-size: var(--td-font-size-body-medium);
+  color: var(--td-text-color-primary);
+  text-align: right;
+  max-width: 60%;
+}
+.t-cell__note--placeholder { color: var(--td-text-color-placeholder); }
+.t-cell__right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--td-text-color-placeholder);
+}
+
+/* ==========================================================================
+   TDesign Tag / CheckTag（官方类名）
+   ========================================================================== */
+.t-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--td-radius-default);
+  font-size: var(--td-font-size-body-small);
+  white-space: nowrap;
+  padding: 0 9px;
+  height: 28px;
+  line-height: 26px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all .15s;
+}
+.t-tag--round { border-radius: var(--td-radius-round); }
+.t-tag--light.t-tag--default {
+  background: var(--td-bg-color-secondarycontainer);
+  color: var(--td-text-color-secondary);
+}
+.t-tag--checked {
+  background: var(--td-brand-color-light);
+  color: var(--td-brand-color);
+  border-color: var(--td-brand-color);
+}
+.t-tag__text { display: inline-block; }
+
+/* ==========================================================================
+   TDesign Textarea（官方类名）
+   ========================================================================== */
+.t-textarea {
+  padding: 16px;
+  background: var(--td-bg-color-container);
+  position: relative;
+}
+.t-textarea__label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--td-font-size-body-small);
+  line-height: var(--td-line-height-body-small);
+  color: var(--td-text-color-secondary);
+  margin-bottom: 8px;
+}
+.t-textarea__wrapper {
+  width: 100%;
+  min-height: 66px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font-family: var(--td-font-family);
+  font-size: var(--td-font-size-body-medium);
+  line-height: var(--td-line-height-body-medium);
+  color: var(--td-text-color-primary);
+  padding: 0;
+}
+.t-textarea__wrapper::placeholder { color: var(--td-text-color-placeholder); }
+.t-textarea__indicator {
+  text-align: right;
+  font-size: var(--td-font-size-body-small);
+  color: var(--td-text-color-placeholder);
+  margin-top: 4px;
+}
+
+/* ==========================================================================
+   TDesign Popup（官方类名）
+   ========================================================================== */
+.t-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  visibility: hidden;
+  pointer-events: none;
+}
+.t-popup[data-open="true"] { visibility: visible; pointer-events: auto; }
+.popup-mask {
+  position: absolute;
+  inset: 0;
+  background: var(--td-mask-active);
+  opacity: 0;
+  transition: opacity .25s;
+}
+.t-popup[data-open="true"] .popup-mask { opacity: 1; }
+.t-popup__content {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  max-height: 80dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--td-bg-color-container);
+  border-radius: var(--td-radius-extralarge) var(--td-radius-extralarge) 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  transform: translateY(100%);
+  transition: transform .3s cubic-bezier(.22,.61,.36,1);
+}
+.t-popup[data-open="true"] .t-popup__content { transform: translateY(0); }
+.t-popup__close {
+  position: absolute;
+  top: 12px; right: 12px;
+  width: 32px; height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--td-text-color-secondary);
+  z-index: 1;
+}
+.popup-grab {
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: var(--td-radius-round);
+  background: var(--td-text-color-disabled);
+  flex-shrink: 0;
+}
+.popup-head {
+  padding: 12px 20px 8px;
+  text-align: center;
+  font-size: var(--td-font-size-title-medium);
+  font-weight: var(--td-font-weight-semibold);
+  flex-shrink: 0;
+}
+.popup-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 16px;
+}
+.popup-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  position: relative;
+  cursor: pointer;
+}
+.popup-option::after {
+  content: '';
+  position: absolute;
+  left: 20px; right: 20px; bottom: 0;
+  height: 1px;
+  background: var(--td-component-stroke);
+  transform: scaleY(.5);
+}
+.popup-option:last-child::after { display: none; }
+.popup-option:active { background: var(--td-bg-color-container-hover); }
+.popup-option__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.popup-option__name {
+  font-size: var(--td-font-size-body-medium);
+  color: var(--td-text-color-primary);
+}
+.popup-option__sub {
+  font-size: var(--td-font-size-body-small);
+  color: var(--td-text-color-secondary);
+}
+.popup-option__tick { color: var(--td-brand-color); opacity: 0; }
+.popup-option[data-selected="true"] .popup-option__tick { opacity: 1; }
+.popup-option[data-selected="true"] .popup-option__name { color: var(--td-brand-color); }
+
+/* ==========================================================================
+   TDesign Button（官方类名）
+   ========================================================================== */
+.t-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--td-radius-medium);
+  font-family: var(--td-font-family);
+  font-weight: var(--td-font-weight-regular);
+  cursor: pointer;
+  transition: opacity .15s;
+  user-select: none;
+  white-space: nowrap;
+}
+.t-button--size-medium {
+  height: 40px;
+  padding: 0 16px;
+  font-size: var(--td-font-size-title-small);
+}
+.t-button--primary {
+  background: var(--td-brand-color);
+  color: var(--td-text-color-anti);
+  border-color: var(--td-brand-color);
+}
+.t-button--disabled {
+  background: var(--td-brand-color-disabled);
+  color: var(--td-text-color-anti);
+  border-color: var(--td-brand-color-disabled);
+  cursor: not-allowed;
+}
+.t-button:active:not(.t-button--disabled) { opacity: .8; }
+.t-button__content { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ==========================================================================
+   TDesign Toast（官方类名）
+   ========================================================================== */
+.t-toast {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 20px;
+  background: var(--td-mask-active);
+  color: var(--td-text-color-anti);
+  border-radius: var(--td-radius-medium);
+  font-size: var(--td-font-size-body-medium);
+  z-index: 200;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .25s, visibility .25s;
+  pointer-events: none;
+}
+.t-toast[data-open="true"] { opacity: 1; visibility: visible; }
+
+/* ==========================================================================
+   业务样式（布局，不是组件）
+   ========================================================================== */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 20px 16px 8px;
+  font-size: var(--td-font-size-title-small);
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-text-color-primary);
+}
+.section-title::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  border-radius: var(--td-radius-small);
+  background: var(--td-brand-color);
+  flex-shrink: 0;
+}
+.section-title__hint {
+  margin-left: auto;
+  font-size: var(--td-font-size-body-small);
+  font-weight: var(--td-font-weight-regular);
+  color: var(--td-text-color-placeholder);
+}
+
+/* 金额输入（GAP-001） */
+.amount-field {
+  background: var(--td-bg-color-container);
+  padding: 16px;
+}
+.amount-field__label {
+  display: flex;
+  gap: 2px;
+  font-size: var(--td-font-size-body-small);
+  color: var(--td-text-color-secondary);
+  margin-bottom: 4px;
+}
+.amount-field__label::before {
+  content: '*';
+  color: var(--td-error-color);
+}
+.amount-field__row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.amount-field__currency {
+  font-size: var(--td-font-size-title-medium);
+  color: var(--td-text-color-primary);
+}
+.amount-field__input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--td-font-family);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-text-color-primary);
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+}
+.amount-field__input::placeholder { color: var(--td-text-color-placeholder); }
+.amount-field__upper {
+  margin-top: 4px;
+  font-size: var(--td-font-size-body-small);
+  color: var(--td-text-color-secondary);
+  min-height: 20px;
+}
+
+/* 款项性质标签组 */
+.tag-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px;
+  background: var(--td-bg-color-container);
+}
+
+/* 附件上传（GAP-002） */
+.uploader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px;
+  background: var(--td-bg-color-container);
+}
+.t-upload__item {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: var(--td-radius-medium);
+  background: var(--td-bg-color-secondarycontainer);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid var(--td-component-stroke);
+  padding: 6px;
+  overflow: hidden;
+}
+.t-upload__item--add {
+  border: 1px dashed var(--td-component-border);
+  background: transparent;
+  cursor: pointer;
+  color: var(--td-text-color-placeholder);
+  font-size: var(--td-font-size-body-small);
+}
+.t-upload__item--add:active { background: var(--td-bg-color-container-hover); }
+.t-upload__add-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--td-text-color-placeholder);
+}
+.upload-name {
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--td-text-color-secondary);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+}
+.upload-size {
+  font-size: 9px;
+  color: var(--td-text-color-placeholder);
+}
+.upload-hint {
+  padding: 0 16px 16px;
+  background: var(--td-bg-color-container);
+  font-size: var(--td-font-size-body-small);
+  color: var(--td-text-color-placeholder);
+}
+
+/* 底部操作栏 */
+.bottom-bar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--td-bg-color-container);
+  border-top: 1px solid var(--td-component-stroke);
+  z-index: 10;
+}
+.bottom-bar__summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.bottom-bar__label {
+  font-size: var(--td-font-size-body-small);
+  color: var(--td-text-color-secondary);
+}
+.bottom-bar__amount {
+  font-size: var(--td-font-size-title-medium);
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-text-color-primary);
+  font-variant-numeric: tabular-nums;
+}
+.btn-grow { flex: 1; }
+
+/* 桌面预览壳 */
+@media (min-width: 461px) {
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: #E9E9EC;
+  }
+  .page {
+    width: 375px;
+    height: 812px;
+    border-radius: 40px;
+    overflow: hidden;
+    box-shadow: 0 0 0 10px #1B1B1F, 0 24px 60px -10px rgba(0,0,0,.4);
+    position: relative;
+  }
+  .bottom-bar { position: absolute; }
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+  <nav class="navbar">
+    <div class="t-navbar__content">
+      <div class="t-navbar__left">
+        <button class="t-navbar__left-arrow" aria-label="返回" onclick="history.back()">
+          <svg class="icon" viewBox="0 0 24 24" fill="currentColor"><path d="M15.9144 17.5L10.4144 12L15.9144 6.50003L14.5002 5.08582L7.58594 12L14.5002 18.9142L15.9144 17.5Z"/></svg>
+        </button>
+      </div>
+      <div class="t-navbar__center"><span class="t-navbar__center-title">新建付款申请</span></div>
+      <div class="t-navbar__right"></div>
+    </div>
+  </nav>
+
+  <main class="page__scroll">
+    <!-- 金额 -->
+    <section class="amount-field">
+      <div class="amount-field__label">本次申请金额</div>
+      <div class="amount-field__row">
+        <span class="amount-field__currency">¥</span>
+        <input class="amount-field__input" id="amountInput" type="text" inputmode="decimal" placeholder="0.00" value="20582.52">
+      </div>
+      <div class="amount-field__upper" id="amountUpper">大写　贰万零伍佰捌拾贰元伍角贰分</div>
+    </section>
+
+    <!-- 收款方 -->
+    <h2 class="section-title">收款方<span class="section-title__hint">必填</span></h2>
+    <div class="t-cell-group">
+      <div class="t-cell" data-picker="payee">
+        <div class="t-cell__title"><span class="t-cell__title-text input-required">收款单位</span></div>
+        <div class="t-cell__note" id="valPayee">湛江市龙源电力科技有限公司</div>
+        <div class="t-cell__right">
+          <svg class="icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M15.9144 17.5L10.4144 12L15.9144 6.50003L14.5002 5.08582L7.58594 12L14.5002 18.9142L15.9144 17.5Z"/></svg>
+        </div>
+      </div>
+      <div class="t-cell" data-picker="bank">
+        <div class="t-cell__title"><span class="t-cell__title-text">收款银行</span></div>
+        <div class="t-cell__note" id="valBank">Test_芬兰银行</div>
+        <div class="t-cell__right">
+          <svg class="icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M15.9144 17.5L10.4144 12L15.9144 6.50003L14.5002 5.08582L7.58594 12L14.5002 18.9142L15.9144 17.5Z"/></svg>
+        </div>
+      </div>
+      <div class="t-input">
+        <div class="t-input__wrap">
+          <span class="t-input__label">收款账号</span>
+          <div class="t-input__content">
+            <input class="t-input__control" type="text" inputmode="numeric" placeholder="请输入收款账号" value="123456789">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 付款账户 -->
+    <h2 class="section-title">付款账户<span class="section-title__hint">必填</span></h2>
+    <div class="t-cell-group">
+      <div class="t-cell" data-picker="payer">
+        <div class="t-cell__title"><span class="t-cell__title-text input-required">付款账号</span></div>
+        <div class="t-cell__note" id="valPayer">兴业银行 5963529896</div>
+        <div class="t-cell__right">
+          <svg class="icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M15.9144 17.5L10.4144 12L15.9144 6.50003L14.5002 5.08582L7.58594 12L14.5002 18.9142L15.9144 17.5Z"/></svg>
+        </div>
+      </div>
+      <div class="t-input">
+        <div class="t-input__wrap">
+          <span class="t-input__label">付款单位</span>
+          <div class="t-input__content">
+            <input class="t-input__control t-input__control--read-only" type="text" readonly value="广东文汇数字科技有限公司">
+          </div>
+        </div>
+      </div>
+      <div class="t-input">
+        <div class="t-input__wrap">
+          <span class="t-input__label">可用余额</span>
+          <div class="t-input__content">
+            <input class="t-input__control t-input__control--read-only" type="text" readonly value="¥ 1,284,630.55">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 挂账信息 -->
+    <h2 class="section-title">挂账信息<span class="section-title__hint">选填</span></h2>
+    <div class="t-cell-group">
+      <div class="t-cell" data-picker="voucher">
+        <div class="t-cell__title"><span class="t-cell__title-text">关联挂账单</span></div>
+        <div class="t-cell__note" id="valVoucher">ZH06-JZW-2600043</div>
+        <div class="t-cell__right">
+          <svg class="icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M15.9144 17.5L10.4144 12L15.9144 6.50003L14.5002 5.08582L7.58594 12L14.5002 18.9142L15.9144 17.5Z"/></svg>
+        </div>
+      </div>
+      <div class="t-input">
+        <div class="t-input__wrap">
+          <span class="t-input__label">所属工程</span>
+          <div class="t-input__content">
+            <input class="t-input__control t-input__control--read-only" type="text" readonly value="Selenium 测试工程">
+          </div>
+        </div>
+      </div>
+      <div class="t-input">
+        <div class="t-input__wrap">
+          <span class="t-input__label">所属合同</span>
+          <div class="t-input__content">
+            <input class="t-input__control t-input__control--read-only" type="text" readonly value="Selenium 经营系统采购合同">
+          </div>
+        </div>
+      </div>
+      <div class="t-input">
+        <div class="t-input__wrap">
+          <span class="t-input__label">可挂账余额</span>
+          <div class="t-input__content">
+            <input class="t-input__control t-input__control--read-only" type="text" readonly value="¥ 20,000.00">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 款项信息 -->
+    <h2 class="section-title">款项性质<span class="section-title__hint">必选</span></h2>
+    <div class="tag-group" id="tagGroup">
+      <span class="t-tag t-tag--light t-tag--default t-tag--round t-tag--checked" data-value="服务款项">
+        <span class="t-tag__text">服务款项</span>
+      </span>
+      <span class="t-tag t-tag--light t-tag--default t-tag--round" data-value="货款">
+        <span class="t-tag__text">货款</span>
+      </span>
+      <span class="t-tag t-tag--light t-tag--default t-tag--round" data-value="工程款">
+        <span class="t-tag__text">工程款</span>
+      </span>
+      <span class="t-tag t-tag--light t-tag--default t-tag--round" data-value="押金保证金">
+        <span class="t-tag__text">押金保证金</span>
+      </span>
+      <span class="t-tag t-tag--light t-tag--default t-tag--round" data-value="其他">
+        <span class="t-tag__text">其他</span>
+      </span>
+    </div>
+
+    <h2 class="section-title">结算方式</h2>
+    <div class="t-cell-group">
+      <div class="t-cell" data-picker="settle">
+        <div class="t-cell__title"><span class="t-cell__title-text">结算方式</span></div>
+        <div class="t-cell__note" id="valSettle">银企直联</div>
+        <div class="t-cell__right">
+          <svg class="icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M15.9144 17.5L10.4144 12L15.9144 6.50003L14.5002 5.08582L7.58594 12L14.5002 18.9142L15.9144 17.5Z"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- 付款事由 -->
+    <h2 class="section-title">付款事由<span class="section-title__hint">必填</span></h2>
+    <div class="t-textarea">
+      <div class="t-textarea__label">请简述本笔付款的用途</div>
+      <textarea class="t-textarea__wrapper" id="reasonInput" maxlength="100" placeholder="例如：8 月服务费结算，已核对挂账单余额">Selenium 测试工程 8 月服务费结算，已核对挂账单余额。</textarea>
+      <div class="t-textarea__indicator" id="reasonCount">28 / 100</div>
+    </div>
+
+    <!-- 附件 -->
+    <h2 class="section-title">附件<span class="section-title__hint">3 / 6</span></h2>
+    <div class="uploader">
+      <div class="t-upload__item">
+        <svg class="icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M3 1H15.4142L21 6.58579V23H3V1ZM5 3V21H19V9H13V3H5ZM15 3.41421V7H18.5858L15 3.41421ZM8 11H10.0039V13.0039H8V11ZM12.7279 12.9376L16.7903 17L15.3761 18.4142L12.7283 15.7665L11.1163 17.3794L10.4645 16.5951L9.76475 17.2717L8.62222 18.4142L7.20801 17L8.36237 15.8456L10.6243 13.6583L11.2524 14.414L12.7279 12.9376Z"/></svg>
+        <span class="upload-name">发票附件.png</span>
+        <span class="upload-size">1.2 MB</span>
+      </div>
+      <div class="t-upload__item">
+        <svg class="icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M3 1H15.4142L21 6.58579V11H19V9H13V3H5V21H21V23H3V1ZM15 3.41421V7H18.5858L15 3.41421ZM6 12H9.71428C10.4244 12 11 12.5756 11 13.2857V15.7143C11 16.4244 10.4244 17 9.71428 17H8V20H6V12ZM8 15H9V14H8V15ZM11.5 12H15.2143C15.9244 12 16.5 12.5756 16.5 13.2857V18.7143C16.5 19.4244 15.9244 20 15.2143 20H11.5V12ZM13.5 14V18H14.5V14H13.5ZM17 13.2857C17 12.5756 17.5756 12 18.2857 12H21.6667V14H19V15H21.6667V17H19V20H17V13.2857Z"/></svg>
+        <span class="upload-name">支付单.pdf</span>
+        <span class="upload-size">380 KB</span>
+      </div>
+      <div class="t-upload__item">
+        <svg class="icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M3 1H15.4142L21 6.58579V11H19V9H13V3H5V21H21V23H3V1ZM15 3.41421V7H18.5858L15 3.41421ZM6 12H9.71428C10.4244 12 11 12.5756 11 13.2857V15.7143C11 16.4244 10.4244 17 9.71428 17H8V20H6V12ZM8 15H9V14H8V15ZM11.5 12H15.2143C15.9244 12 16.5 12.5756 16.5 13.2857V18.7143C16.5 19.4244 15.9244 20 15.2143 20H11.5V12ZM13.5 14V18H14.5V14H13.5ZM17 13.2857C17 12.5756 17.5756 12 18.2857 12H21.6667V14H19V15H21.6667V17H19V20H17V13.2857Z"/></svg>
+        <span class="upload-name">合同扫描件.pdf</span>
+        <span class="upload-size">2.6 MB</span>
+      </div>
+      <button class="t-upload__item t-upload__item--add" id="btnUpload">
+        <span class="t-upload__add-icon">
+          <svg class="icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M13 4V11L20 11V13L13 13V20H11L11 13H4L4 11L11 11L11 4L13 4Z"/></svg>
+        </span>
+        <span>上传</span>
+      </button>
+    </div>
+    <div class="upload-hint">支持发票、合同、支付单等，单个不超过 10MB</div>
+  </main>
+
+  <div class="bottom-bar">
+    <div class="bottom-bar__summary">
+      <span class="bottom-bar__label">合计金额</span>
+      <span class="bottom-bar__amount" id="barAmount">¥ 20,582.52</span>
+    </div>
+    <button class="t-button t-button--primary t-button--size-medium btn-grow" id="btnSubmit">
+      <span class="t-button__content">提交审批</span>
+    </button>
+  </div>
+</div>
+
+<!-- Popup -->
+<div class="t-popup" id="popup">
+  <div class="popup-mask" id="popupMask"></div>
+  <div class="t-popup__content">
+    <div class="popup-grab"></div>
+    <button class="t-popup__close" id="popupClose" aria-label="关闭">
+      <svg class="icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M7.04996 5.63599L11.9997 10.5857L16.9494 5.63599L18.3637 7.0502L13.4139 11.9999L18.3637 16.9497L16.9494 18.3639L11.9997 13.4142L7.04996 18.3639L5.63574 16.9497L10.5855 11.9999L5.63574 7.0502L7.04996 5.63599Z"/></svg>
+    </button>
+    <div class="popup-head" id="popupTitle">选择</div>
+    <div class="popup-body" id="popupBody"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="t-toast" id="toast"><span class="t-toast__text">操作成功</span></div>
+
+<script>
+(function () {
+  /* ---- 金额 ---- */
+  var amountInput = document.getElementById('amountInput');
+  var amountUpper = document.getElementById('amountUpper');
+  var barAmount = document.getElementById('barAmount');
+
+  var DIGITS = ['零','壹','贰','叁','肆','伍','陆','柒','捌','玖'];
+  var UNITS = ['','拾','佰','仟'];
+  var BIG = ['','万','亿','万亿'];
+
+  function toChinese(n) {
+    if (isNaN(n) || n < 0) return '';
+    if (n === 0) return '零元整';
+    var intPart = Math.floor(n);
+    var decPart = Math.round((n - intPart) * 100);
+
+    var intStr = '';
+    if (intPart > 0) {
+      var groups = [];
+      var t = intPart;
+      while (t > 0) { groups.push(t % 10000); t = Math.floor(t / 10000); }
+      for (var g = groups.length - 1; g >= 0; g--) {
+        var grp = groups[g];
+        if (grp === 0) { if (intStr && !/零$/.test(intStr)) intStr += '零'; continue; }
+        var grpStr = '';
+        var zeroFlag = false;
+        for (var i = 3; i >= 0; i--) {
+          var d = Math.floor(grp / Math.pow(10, i)) % 10;
+          if (d === 0) {
+            if (grpStr) zeroFlag = true;
+          } else {
+            if (zeroFlag) { grpStr += '零'; zeroFlag = false; }
+            grpStr += DIGITS[d] + UNITS[i];
+          }
+        }
+        intStr += grpStr + BIG[g];
+      }
+      intStr = intStr.replace(/零+$/, '') + '元';
+    }
+
+    if (decPart === 0) return intStr + '整';
+    var jiao = Math.floor(decPart / 10);
+    var fen = decPart % 10;
+    var decStr = '';
+    if (jiao > 0) decStr += DIGITS[jiao] + '角';
+    else if (intPart > 0) decStr += '零';
+    if (fen > 0) decStr += DIGITS[fen] + '分';
+    return intStr + decStr;
+  }
+
+  function fmtMoney(n) {
+    if (isNaN(n)) return '¥ 0.00';
+    return '¥ ' + n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function syncAmount() {
+    var v = parseFloat(amountInput.value.replace(/,/g, ''));
+    amountUpper.textContent = '大写　' + (isNaN(v) ? '' : toChinese(v));
+    barAmount.textContent = fmtMoney(isNaN(v) ? 0 : v);
+  }
+  amountInput.addEventListener('input', function () {
+    var raw = this.value.replace(/[^\d.]/g, '');
+    var parts = raw.split('.');
+    if (parts.length > 2) raw = parts[0] + '.' + parts.slice(1).join('');
+    this.value = raw;
+    syncAmount();
+  });
+  syncAmount();
+
+  /* ---- 事由字数 ---- */
+  var reasonInput = document.getElementById('reasonInput');
+  var reasonCount = document.getElementById('reasonCount');
+  function syncCount() {
+    reasonCount.textContent = reasonInput.value.length + ' / 100';
+  }
+  reasonInput.addEventListener('input', syncCount);
+  syncCount();
+
+  /* ---- 款项性质标签 ---- */
+  var tagGroup = document.getElementById('tagGroup');
+  tagGroup.addEventListener('click', function (e) {
+    var tag = e.target.closest('.t-tag');
+    if (!tag) return;
+    tagGroup.querySelectorAll('.t-tag').forEach(function (t) {
+      t.classList.remove('t-tag--checked');
+    });
+    tag.classList.add('t-tag--checked');
+  });
+
+  /* ---- Popup ---- */
+  var popup = document.getElementById('popup');
+  var popupTitle = document.getElementById('popupTitle');
+  var popupBody = document.getElementById('popupBody');
+
+  var PICKER_DATA = {
+    payee: {
+      title: '选择收款单位',
+      options: [
+        { name: '湛江市龙源电力科技有限公司', sub: 'Test_芬兰银行 · 123456789' },
+        { name: '深圳市恒通智能设备有限公司', sub: '招商银行 · 6225880123456' },
+        { name: '广州鑫晟信息技术有限公司', sub: '工商银行 · 3602001234567' }
+      ],
+      target: 'valPayee'
+    },
+    bank: {
+      title: '选择收款银行',
+      options: [
+        { name: 'Test_芬兰银行' },
+        { name: '招商银行' },
+        { name: '中国工商银行' },
+        { name: '中国建设银行' }
+      ],
+      target: 'valBank'
+    },
+    payer: {
+      title: '选择付款账号',
+      options: [
+        { name: '兴业银行 5963529896', sub: '可用余额 ¥ 1,284,630.55' },
+        { name: '招商银行 6225880123456', sub: '可用余额 ¥ 86,200.00' }
+      ],
+      target: 'valPayer'
+    },
+    voucher: {
+      title: '选择关联挂账单',
+      options: [
+        { name: 'ZH06-JZW-2600043', sub: 'Selenium 测试工程 · 可挂账 ¥20,000.00' },
+        { name: 'ZH06-JZW-2600041', sub: 'Selenium 测试工程 · 可挂账 ¥8,600.00' }
+      ],
+      target: 'valVoucher'
+    },
+    settle: {
+      title: '选择结算方式',
+      options: [
+        { name: '银企直联' },
+        { name: '网银转账' },
+        { name: '支票' }
+      ],
+      target: 'valSettle'
+    }
+  };
+
+  var currentTarget = null;
+
+  function openPicker(key) {
+    var cfg = PICKER_DATA[key];
+    if (!cfg) return;
+    currentTarget = cfg.target;
+    popupTitle.textContent = cfg.title;
+
+    var currentVal = document.getElementById(cfg.target).textContent.trim();
+    popupBody.innerHTML = cfg.options.map(function (o) {
+      var sel = o.name === currentVal ? ' data-selected="true"' : '';
+      return '<div class="popup-option"' + sel + ' data-value="' + o.name + '">' +
+        '<div class="popup-option__main">' +
+          '<span class="popup-option__name">' + o.name + '</span>' +
+          (o.sub ? '<span class="popup-option__sub">' + o.sub + '</span>' : '') +
+        '</div>' +
+        '<span class="popup-option__tick">' +
+          '<svg class="icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M20.9852 7.37845L10.3786 17.985L4.01465 11.6211L5.42886 10.2069L10.3786 15.1566L19.571 5.96423L20.9852 7.37845Z"/></svg>' +
+        '</span>' +
+      '</div>';
+    }).join('');
+
+    popup.setAttribute('data-open', 'true');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closePopup() {
+    popup.removeAttribute('data-open');
+    document.body.style.overflow = '';
+    currentTarget = null;
+  }
+
+  document.querySelectorAll('[data-picker]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      openPicker(this.getAttribute('data-picker'));
+    });
+  });
+
+  popupBody.addEventListener('click', function (e) {
+    var opt = e.target.closest('.popup-option');
+    if (!opt || !currentTarget) return;
+    document.getElementById(currentTarget).textContent = opt.getAttribute('data-value');
+    closePopup();
+    showToast('已选择');
+  });
+
+  document.getElementById('popupClose').addEventListener('click', closePopup);
+  document.getElementById('popupMask').addEventListener('click', closePopup);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closePopup();
+  });
+
+  /* ---- Toast ---- */
+  var toast = document.getElementById('toast');
+  var toastTimer = null;
+  function showToast(text) {
+    toast.querySelector('.t-toast__text').textContent = text;
+    toast.setAttribute('data-open', 'true');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toast.removeAttribute('data-open');
+    }, 1800);
+  }
+
+  /* ---- 上传 / 提交 ---- */
+  document.getElementById('btnUpload').addEventListener('click', function () {
+    showToast('上传功能待接入');
+  });
+
+  document.getElementById('btnSubmit').addEventListener('click', function () {
+    var v = parseFloat(amountInput.value.replace(/,/g, ''));
+    if (isNaN(v) || v <= 0) {
+      amountInput.closest('.amount-field').classList.add('t-input--error');
+      showToast('请填写金额');
+      return;
+    }
+    if (!reasonInput.value.trim()) {
+      showToast('请填写付款事由');
+      return;
+    }
+    showToast('已提交审批');
+    setTimeout(function () {
+      document.getElementById('btnSubmit').classList.add('t-button--disabled');
+    }, 600);
+  });
+})();
+</script>
+</body>
+</html>
