@@ -574,12 +574,119 @@
    *   2. 有数据行的表格（rowCount > 0）→ 列表页为主
    *   3. 都没有 → 表单/列表各算
    */
+  /**
+   * 找当前打开的弹窗/抽屉
+   *
+   * 为什么关键：
+   *   后台常见「列表页 + 点新增弹出表单」。
+   *   这时页面上既有 30 行列表数据，也有 20 个表单字段。
+   *   如果不看弹窗，会按「有数据表格」判成列表页，
+   *   AI 就把列表又设计一遍 —— 但用户明明是在填新增表单。
+   *
+   * @returns {{found, el, title, fieldCount, tableCount, kind}}
+   */
+  function detectActiveDialog() {
+    var selectors = [
+      '[role="dialog"]',
+      '[role="alertdialog"]',
+      '.el-dialog', '.el-drawer', '.el-message-box',
+      '.ant-modal', '.ant-drawer',
+      '.ivu-modal', '.ivu-drawer',
+      '.layui-layer',
+      '[class*="modal"][class*="dialog"]',
+      '[class*="dialog__"]',
+      '[class*="drawer__"]'
+    ];
+
+    var candidates = [];
+    try {
+      document.querySelectorAll(selectors.join(',')).forEach(function (el) {
+        if (!isVisible(el)) return;
+
+        // 宽高检查只作参考，不作硬门槛。
+        // 原因：弹窗淡入动画刚开始时宽高可能是 0，
+        // 这时候排除会漏掉真正打开的弹窗。
+        // 真正的判据是「里面有没有字段」。
+        var rect = el.getBoundingClientRect();
+        var tooSmall = rect.width > 0 && rect.width < 120;
+
+        var fields = el.querySelectorAll('input:not([type=hidden]), select, textarea').length;
+        var tables = el.querySelectorAll('table').length;
+
+        if (fields === 0 && tables === 0) return;
+        if (tooSmall && fields < 3) return;   // 确实太小又没有字段，肯定是 tooltip
+
+        candidates.push({
+          el: el,
+          fields: fields,
+          tables: tables,
+          area: rect.width * rect.height,
+          title: (function () {
+            // 1. 先找带 title 类的
+            var titleSel = [
+              '[class*="header"] [class*="title"]',
+              '[class*="dialog__title"]',
+              '[class*="modal__title"]',
+              '[class*="drawer__title"]',
+              '[class*="title"]'
+            ];
+            for (var i = 0; i < titleSel.length; i++) {
+              var t = el.querySelector(titleSel[i]);
+              if (t) {
+                var txt = textOf(t).trim().slice(0, 40);
+                if (txt) return txt;
+              }
+            }
+
+            // 2. 退一步：header 里直接取文字（header 里常常就是标题 + 关闭按钮）
+            var header = el.querySelector(
+              '[class*="header"], [class*="head"], header'
+            );
+            if (header) {
+              var ht = textOf(header).trim()
+                .replace(/[×✕✖]\s*$/, '')   // 去掉结尾的关闭符
+                .slice(0, 40);
+              if (ht) return ht;
+            }
+
+            // 3. 再退：aria-label
+            return el.getAttribute('aria-label') || '';
+          })()
+        });
+      });
+    } catch (e) {
+      return { found: false };
+    }
+
+    if (!candidates.length) return { found: false };
+
+    // 选「字段最多」的那个（弹窗一般比 tooltip 内容多）
+    candidates.sort(function (a, b) { return b.fields - a.fields || b.area - a.area; });
+    var best = candidates[0];
+
+    var kind = 'modal';
+    var cls = (best.el.className || '') + '';
+    if (/drawer/i.test(cls)) kind = 'drawer';
+
+    return {
+      found: true,
+      el: best.el,
+      title: best.title,
+      fieldCount: best.fields,
+      tableCount: best.tables,
+      kind: kind
+    };
+  }
+
   function detectPrimaryContent(tables, forms) {
     var visibleForms = forms.filter(function (f) { return !f.hidden; });
     var filledTables = tables.filter(function (t) { return t.rowCount > 0; });
     var emptyTables = tables.filter(function (t) { return t.rowCount === 0; });
 
-    // 页面标题线索
+    // ★ 最高优先级：有打开的弹窗/抽屉，且里面有表单
+    //   这时用户就是要看那个表单，后面的列表是背景
+    var dialog = detectActiveDialog();
+
     var titleText = (document.title || '') + ' ' + (
       document.querySelector('h1, h2, h3, .page-title, .title') ?
       textOf(document.querySelector('h1, h2, h3, .page-title, .title')) : ''
@@ -593,8 +700,27 @@
       reason: '',
       formFieldCount: visibleForms.length,
       filledTableCount: filledTables.length,
-      emptyTableCount: emptyTables.length
+      emptyTableCount: emptyTables.length,
+      dialog: dialog.found ? {
+        title: dialog.title,
+        kind: dialog.kind,
+        fieldCount: dialog.fieldCount
+      } : null
     };
+
+    // 弹窗优先判定
+    if (dialog.found && dialog.fieldCount >= 3) {
+      result.primary = 'dialog-form';
+      result.reason = '页面上有打开的' + (dialog.kind === 'drawer' ? '抽屉' : '弹窗') +
+        (dialog.title ? '「' + dialog.title + '」' : '') +
+        '，里面有 ' + dialog.fieldCount + ' 个表单字段';
+
+      if (filledTables.length > 0) {
+        result.note = '背景页有 ' + filledTables.length +
+          ' 个带数据的表格，但那是列表页的内容，不是当前要设计的对象';
+      }
+      return result;
+    }
 
     if (looksLikeForm && filledTables.length === 0) {
       result.primary = 'form';
@@ -934,7 +1060,12 @@
     var primaryType = d.primary && d.primary.primary;
     var typeLabel;
 
-    if (primaryType === 'form' || primaryType === 'form-with-subtables') {
+    if (primaryType === 'dialog-form') {
+      typeLabel = '弹窗表单（' +
+        (d.primary.dialog && d.primary.dialog.title
+          ? '「' + d.primary.dialog.title + '」'
+          : '新增/编辑弹窗') + '）';
+    } else if (primaryType === 'form' || primaryType === 'form-with-subtables') {
       typeLabel = primaryType === 'form-with-subtables'
         ? '表单页 + 子表'
         : '表单页（主体是填写表单）';
@@ -957,6 +1088,7 @@
     // 主内容判定放在最前面 —— 这是最关键的信号，AI 必须先知道该设计什么
     if (d.primary && d.primary.primary !== 'unknown') {
       var labelMap = {
+        'dialog-form': '🪟 弹窗/抽屉里的表单（当前正在填写，这才是要设计的对象）',
         'form': '📋 表单页（主体是填写表单）',
         'form-with-subtables': '📋 表单页 + 子表（主体是表单，下方列表是明细/附属信息）',
         'table-list': '📊 列表页（主体是数据表格）',
@@ -968,8 +1100,15 @@
       lines.push('依据：' + d.primary.reason);
       if (d.primary.note) lines.push('注意：' + d.primary.note);
       lines.push('');
-      lines.push('👉 **设计时以主内容为准。** 如果是表单页，就按表单设计；下方的空表格是子表，');
-      lines.push('   不要把它当成主列表。');
+
+      if (d.primary.primary === 'dialog-form') {
+        lines.push('👉 **重点：用户现在打开的是弹窗表单，请把这个表单转成移动端页面。**');
+        lines.push('   页面背景里的列表是上一层的列表页，**不要**把它当成主界面来设计。');
+        lines.push('   移动端合理的做法是：整屏表单 + 底部固定操作栏（取消/提交）。');
+      } else {
+        lines.push('👉 **设计时以主内容为准。** 如果是表单页，就按表单设计；下方的空表格是子表，');
+        lines.push('   不要把它当成主列表。');
+      }
     }
 
     // 提取质量问题 —— 明确告诉 AI 哪些信息可能不可靠
@@ -1120,7 +1259,11 @@
             actions: analysis.actions,
             tabs: analysis.tabs,
             iframes: analysis.iframes,
-            summary: analysis.summary
+            summary: analysis.summary,
+            issues: analysis.issues,
+            // 关键：把「发给 AI 的那份 HTML」一起带出来，
+            // 这样界面上可以直接核对，不用等生成完
+            html: analysis.html
           }
         });
       } catch (e) {

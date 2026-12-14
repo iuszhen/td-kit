@@ -181,6 +181,7 @@
     $('pageTitle').textContent = p.title || '(无标题)';
 
     var primaryLabel = {
+      'dialog-form': '弹窗表单',
       'form': '表单页',
       'form-with-subtables': '表单页 + 子表',
       'table-list': '列表页',
@@ -298,6 +299,17 @@
         thtml += '</tbody></table></div>';
       });
       tableBox.innerHTML = thtml;
+    }
+
+    // 「发给 AI」预览 —— 生成前就能核对
+    if (!state.result) {
+      var inputCount = ((p.html || '').match(/<input|<select|<textarea/gi) || []).length;
+      $('drawerPayloadText').textContent =
+        '【生成前，这是将要传给 AI 的页面 HTML】\n' +
+        '共 ' + (p.html || '').length.toLocaleString() + ' 字符\n' +
+        '其中 input/select/textarea：' + inputCount + ' 个\n' +
+        (inputCount === 0 ? '\n⚠️ 一个表单元素都没有 —— AI 看不到表单！\n' : '\n') +
+        '\n' + (p.html || '').slice(0, 8000);
     }
   }
 
@@ -453,7 +465,7 @@
         r.sentUserPrefix.length.toLocaleString() + '】\n\n';
       $('drawerPayloadText').textContent = head + r.sentUserPrefix;
     } else {
-      $('drawerPayloadText').textContent = '（本次没有记录发送内容）';
+      $('drawerPayloadText').textContent = '（本次没有记录发送内容）\n\n点下面按钮可以直接和提取数据对照。';
     }
 
     toast('生成完成', 'ok');

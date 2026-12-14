@@ -884,6 +884,13 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     return true;
   }
 
+  if (msg.action === 'getKitForDiag') {
+    loadKit()
+      .then(function (kit) { sendResponse({ ok: true, kit: kit }); })
+      .catch(function (e) { sendResponse({ ok: false, error: e.message }); });
+    return true;
+  }
+
   if (msg.action === 'openCompare') {
     var q = msg.tabId ? '?tabId=' + msg.tabId : '';
     chrome.tabs.create({ url: chrome.runtime.getURL('compare.html' + q) })

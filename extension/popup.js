@@ -470,6 +470,7 @@
     // —— 页面卡片上的概要也更新 ——
     var typeName = {
       'table-list': '数据表格页',
+      'dialog-form': '弹窗表单',
       'form': '表单页',
       'list': '列表页',
       'dashboard': '数据看板'
@@ -478,6 +479,7 @@
     var primaryLabel = '';
     if (page.primary) {
       primaryLabel = {
+        'dialog-form': '弹窗表单',
         'form': '表单页',
         'form-with-subtables': '表单页+子表',
         'table-list': '列表页',
@@ -592,6 +594,14 @@
         showError('打开失败：' + e.message);
       }
     });
+
+    // 打开诊断页
+    var diagBtn = $('btnDiag');
+    if (diagBtn) {
+      diagBtn.addEventListener('click', function () {
+        chrome.tabs.create({ url: chrome.runtime.getURL('diag.html') });
+      });
+    }
 
     // 产出标签（多选）
     document.querySelectorAll('[data-out]').forEach(function (tag) {
