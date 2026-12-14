@@ -6,6 +6,8 @@
 
 > **不依赖 Figma。** 拷走文件夹就能用，产品和前端不需要有你的 Figma 权限。
 > 详见 [DEPENDENCIES.md](./DEPENDENCIES.md)。变更记录见 [CHANGELOG.md](./CHANGELOG.md)。
+>
+> **第一次用？** 直接看 [使用手册.md](./使用手册.md)，手把手讲怎么投喂给 AI。
 
 **读完这个文件夹后，AI 应该能：**
 1. 用 TDesign 真实存在的组件和设计变量，产出可交互 HTML 原型 + Vue 代码
@@ -18,8 +20,10 @@
 ```
 tdesign-ai-kit/
 ├── README.md                    ← 你在这里
+├── 使用手册.md                  ← 第一次用先看这个（四种投喂方式 + 手把手）
 ├── DEPENDENCIES.md              ← 依赖说明（不依赖 Figma）
 ├── PROMPT.md                    ← 给 AI 的入口提示词（复制用）
+├── CHANGELOG.md                 ← 版本记录
 ├── check.js                     ← 合规检查器
 │
 ├── 01-rules/

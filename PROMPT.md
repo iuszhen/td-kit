@@ -2,6 +2,8 @@
 
 把下面这段话 + `tdesign-ai-kit` 文件夹一起交给 AI。
 
+> 第一次用，先看 [使用手册.md](./使用手册.md)，里面有四种投喂方式和手把手步骤。
+
 ---
 
 ## 复制这段
@@ -14,34 +16,71 @@
 2. tdesign-ai-kit/01-rules/RULES.md
 3. tdesign-ai-kit/02-tokens/tokens.json
 4. tdesign-ai-kit/03-components/components.json
-5. tdesign-ai-kit/05-gaps/GAPS.md
+5. tdesign-ai-kit/03-components/classnames.json
+6. tdesign-ai-kit/05-gaps/GAPS.md
 
 写 Vue 代码时额外必读：
 - tdesign-ai-kit/03-components/VUE-MAPPING.md
   （Figma 变体名和 Vue prop 是两套，照着 Figma 写会错）
 
+写 HTML 时必查：
+- tdesign-ai-kit/03-components/classnames.json 的 allClasses
+  （303 个官方 t-* 类名，组件必须用这些，不许自己起名）
+
 用到图标时必查：
 - tdesign-ai-kit/03-components/ICONS.md
   （业务场景速查表，图标名不能猜）
 - tdesign-ai-kit/03-components/icons/ALL-ICONS.json
-  （全量 2362 个图标名，速查表里没有的从这里搜）
+  （全量 2362 个图标名）
+- tdesign-ai-kit/03-components/icons/official-paths.json
+  （18 个官方 SVG path，图标必须用这些，不许自己画）
 
 做完后按需查：
 - tdesign-ai-kit/04-patterns/PATTERNS.md（拼页面时看组合方式）
-- tdesign-ai-kit/05-gaps/EXPORT.md（数据更新方法）
+- tdesign-ai-kit/examples/（三个合规样板，不确定详略程度时对照）
 
 我的需求：
 【在这里写页面需求】
 
-我要的产出：
-- 可交互 HTML 原型（output/<页面名>/index.html）
-- Vue 代码（output/<页面名>/vue/）
-- 缺口清单（output/<页面名>/UI-REQUEST.md）
+产出位置：
+- tdesign-ai-kit/output/<页面名>/index.html
+- tdesign-ai-kit/output/<页面名>/vue/（如需要）
+- tdesign-ai-kit/output/<页面名>/UI-REQUEST.md
 
-三个硬要求：
-1. 组件库里有的，必须用真实组件 + 真实 design token，不许自己编颜色/字号
-2. 组件库里没有的，标 🚧 并写进 UI-REQUEST.md，不许用相近的东西糊弄
-3. 交付时必须在回复里单独列出「需要 UI 协助」的项
+四个硬要求：
+1. 颜色、字号、圆角必须用 tokens.json 里的变量，不许自己编
+2. 组件必须用 classnames.json 里的 t-* 类名，不许 div 手搓
+3. 组件库里没有的，标 🚧 并写进 UI-REQUEST.md，不许用相近的东西糊弄
+4. 交付时必须在回复里单独列出「需要 UI 协助」的项
+```
+
+---
+
+## 网页版 AI 用这个（精简版）
+
+网页版不能读文件夹，先传 6 个文件再发这段：
+
+```
+请先读完我上传的 6 个文件，然后按里面规范帮我做页面。
+
+文件说明：
+- RULES.md         10 条硬约束，最重要
+- tokens.json      颜色字号圆角的唯一来源
+- components.json  54 个组件、5973 个变体的清单
+- classnames.json  303 个官方 CSS 类名
+- GAPS.md          已知缺口和易错点
+- README.md        总览
+
+我的需求：
+【在这里写页面需求】
+
+产出：单文件 HTML，能直接双击打开。
+
+四个硬要求：
+1. 颜色字号必须用 tokens.json 的变量
+2. 组件必须用 classnames.json 里的 t-* 类名
+3. 没有的组件标 🚧 并单独列出
+4. 最后告诉我「需要 UI 协助」的有哪些
 ```
 
 ---

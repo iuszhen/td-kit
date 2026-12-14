@@ -1,5 +1,6 @@
 # 使用本工具包生成页面时，产物放在 output/ 下，一般不纳入本仓库
-output/
+output/*
+!output/README.md
 
 # 系统文件
 .DS_Store
