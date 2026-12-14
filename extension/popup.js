@@ -53,8 +53,104 @@
     bindEvents();
     updateOutputHint();
 
+    // 恢复上次的进度/结果（popup 关过再开）
+    await restoreState();
+
     // 版本检测：异步，不阻塞
     checkUpdate(false);
+  }
+
+  /**
+   * 后台刚跑完，把结果拉回来显示
+   */
+  async function restoreFinishedResult() {
+    try {
+      var r = await chrome.runtime.sendMessage({ action: 'getPanelState' });
+      if (!r || !r.ok || !r.state || !r.state.result) return;
+
+      state.generating = false;
+      state.result = r.state.result;
+      $('btnGenerate').disabled = false;
+      $('btnGenerateText').textContent = '生成移动端页面';
+      $('btnStop').disabled = true;
+
+      renderProgress({ phase: 'done', stageLabel: '完成', percent: 100, detail: '完成' });
+      showResult(r.state.result);
+      setTimeout(function () { $('progress').hidden = true; }, 1200);
+    } catch (e) {
+      console.warn(e.message);
+    }
+  }
+
+  /**
+   * 恢复面板状态
+   *
+   * popup 一关内存就清空，但 background 把状态存进了 storage.session。
+   * 重开时读回来，把进度条或结果还原。
+   */
+  async function restoreState() {
+    try {
+      var r = await chrome.runtime.sendMessage({ action: 'getPanelState' });
+      if (!r || !r.ok || !r.state) return;
+
+      var st = r.state;
+
+      if (st.status === 'running') {
+        // 任务还在跑：恢复进度显示
+        state.generating = true;
+        state.taskId = st.taskId;
+        $('btnGenerate').disabled = true;
+        $('btnGenerateText').textContent = '生成中…';
+        $('btnStop').disabled = false;
+
+        if (st.progress) {
+          renderProgress({
+            phase: st.progress.phase,
+            stageLabel: PHASE_LABELS[st.progress.phase] || '处理中',
+            percent: st.progress.percent || 0,
+            detail: st.progress.detail || ''
+          });
+        }
+        return;
+      }
+
+      if (st.status === 'done' && st.result) {
+        // 有结果：直接渲染出来
+        state.result = st.result;
+        state.taskId = st.taskId;
+        renderProgress({
+          phase: 'done',
+          stageLabel: '完成',
+          percent: 100,
+          detail: '上次生成的结果'
+        });
+        showResult(st.result, true);
+        $('progress').hidden = true;
+        return;
+      }
+
+      if (st.status === 'cancelled') {
+        $('progress').hidden = false;
+        $('progressStage').textContent = '已停止';
+        $('progressDetail').textContent = '上次任务已停止';
+        $('progressPercent').textContent = (st.progress && st.progress.percent || 0) + '%';
+        $('progressFill').style.width = (st.progress && st.progress.percent || 0) + '%';
+        return;
+      }
+
+      if (st.status === 'error') {
+        showError(st.error || '上次任务失败');
+        if (st.progress) {
+          $('progress').hidden = false;
+          $('progressStage').textContent = '失败';
+          $('progressPercent').textContent = st.progress.percent + '%';
+          $('progressFill').style.width = st.progress.percent + '%';
+          $('progressDetail').textContent = st.progress.detail || '';
+        }
+      }
+    } catch (e) {
+      console.warn('状态恢复失败:', e.message);
+    }
   }
 
   async function loadSettings() {
@@ -350,10 +446,29 @@
 
     // 进度
     chrome.runtime.onMessage.addListener(function (msg) {
+      // 后台任务完成（可能是 popup 关着的时候跑完的）
+      if (msg.type === 'generateDone') {
+        restoreFinishedResult();
+        return;
+      }
+
+      if (msg.type === 'generateFailed') {
+        state.generating = false;
+        $('btnGenerate').disabled = false;
+        $('btnGenerateText').textContent = '生成移动端页面';
+        $('btnStop').disabled = true;
+        if (msg.cancelled) {
+          $('progressStage').textContent = '已停止';
+          $('progressDetail').textContent = '任务已停止';
+        } else {
+          showError(msg.error || '生成失败');
+        }
+        return;
+      }
+
       if (msg.type !== 'progress') return;
       if (!state.generating) return;
 
-      // 第一次收到进度就记下 taskId，停止时要用
       if (msg.taskId) state.taskId = msg.taskId;
 
       renderProgress({
@@ -553,11 +668,11 @@
     }
   }
 
-  function showResult(res) {
+  function showResult(res, isRestore) {
     var r = res.result;
 
     if (!r.html && !r.vue) {
-      showError('AI 没有返回代码块。原始返回：\n' + r.raw.slice(0, 500));
+      showError('AI 没有返回代码块。原始返回：\n' + (r.raw || '').slice(0, 500));
       return;
     }
 
@@ -592,7 +707,11 @@
     $('resultMeta').textContent = meta.join(' · ');
 
     $('result').hidden = false;
-    $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // 恢复时不滚动（避免一打开就跳），正常生成时才滚
+    if (!isRestore) {
+      $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   /* ==========================================================================

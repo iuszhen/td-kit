@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>来往单位新增申请——登记入申请 - 经营管理</title>
+<style>
+  body { margin:0; font-family:-apple-system,"PingFang SC",sans-serif; font-size:13px; background:#f5f5f5; }
+  .tabs { display:flex; gap:20px; padding:10px 20px; background:#fff; border-bottom:1px solid #e0e0e0; }
+  .tabs span { padding:6px 0; cursor:pointer; }
+  .tabs span.active { color:#1976d2; border-bottom:2px solid #1976d2; }
+  .panel { padding:16px 20px; }
+  h2 { font-size:15px; margin:0 0 14px; }
+  h3 { font-size:13px; margin:16px 0 10px; padding-left:8px; border-left:3px solid #1976d2; }
+  .form-row { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:10px; }
+  .field { display:flex; align-items:center; gap:6px; }
+  .field label { color:#666; white-space:nowrap; }
+  .field input, .field select { height:28px; padding:0 8px; border:1px solid #d0d0d0; border-radius:3px; min-width:180px; }
+  .req::before { content:'*'; color:#e53935; margin-right:2px; }
+  table { width:100%; border-collapse:collapse; background:#fff; margin-top:8px; }
+  th, td { padding:8px; border:1px solid #e8e8e8; text-align:left; font-size:12px; }
+  th { background:#1565c0; color:#fff; font-weight:normal; }
+  .empty { text-align:center; color:#bbb; padding:30px; }
+  .readonly { background:#fafafa; color:#888; }
+  .footer-bar { padding:12px 20px; text-align:right; background:#fff; border-top:1px solid #e0e0e0; }
+  .btn { height:30px; padding:0 16px; border:1px solid #d0d0d0; background:#fff; border-radius:3px; cursor:pointer; }
+  .btn-primary { background:#1976d2; color:#fff; border-color:#1976d2; }
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <span class="active">审批流程</span>
+  <span>流程跟踪</span>
+  <span>任务日志</span>
+</div>
+
+<div class="panel">
+  <h2>来往单位新增申请——登记入申请</h2>
+
+  <h3>单位信息</h3>
+  <div class="form-row">
+    <div class="field"><label class="req">单位名称：</label><input placeholder="请选择入单位名称"></div>
+    <div class="field"><label class="req">统一社会代码/身份证：</label><input placeholder="请输入单位或身份证"></div>
+    <div class="field"><label class="req">单位性质：</label><select><option>请选择单位性质</option><option>企业</option></select></div>
+    <div class="field"><label class="req">单位类别：</label><select><option>请选择入单位类别</option></select></div>
+  </div>
+  <div class="form-row">
+    <div class="field"><label class="req">地址：</label><input placeholder="请输入地址"></div>
+    <div class="field"><label>备注：</label><input placeholder="请输入备注"></div>
+  </div>
+
+  <h3>操作</h3>
+  <div class="form-row">
+    <div class="field"><label class="req">登记部门：</label><select><option>广东全信建设有限公司</option></select></div>
+    <div class="field"><label>登记人：</label><input class="readonly" value="admin" disabled></div>
+    <div class="field"><label>登记时间：</label><input class="readonly" disabled></div>
+  </div>
+  <div class="form-row">
+    <div class="field"><label>更新部门：</label><input class="readonly" disabled></div>
+    <div class="field"><label>更新人：</label><input class="readonly" disabled></div>
+    <div class="field"><label>更新时间：</label><input class="readonly" disabled></div>
+  </div>
+
+  <h3>联系人信息</h3>
+  <table>
+    <thead><tr><th>联系人</th><th>联系电话</th><th>是否默认联系人</th><th>备注</th><th>操作</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="empty">暂无数据</div>
+
+  <h3>银行信息</h3>
+  <table>
+    <thead><tr><th>开户银行</th><th>账户名称</th><th>账户类型</th><th>银行账号</th><th>备注</th><th>操作</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="empty">暂无数据</div>
+</div>
+
+<div class="footer-bar">
+  <button class="btn">取消</button>
+  <button class="btn btn-primary">提交</button>
+</div>
+
+</body>
+</html>

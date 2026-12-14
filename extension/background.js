@@ -302,6 +302,50 @@ async function callAI(config, systemPrompt, userPrompt, onProgress, imageDataUrl
 }
 
 /* ==========================================================================
+   状态持久化
+   ==========================================================================
+   popup 一关，它的 JS 内存就没了。
+   但任务可能还在跑，结果也还有用。
+   所以把状态存到 storage.session（关浏览器才清）。
+   ========================================================================== */
+
+const STATE_KEY = 'panelState';
+
+/**
+ * 读面板状态
+ */
+async function loadPanelState() {
+  try {
+    var r = await chrome.storage.session.get(STATE_KEY);
+    return r[STATE_KEY] || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * 写面板状态（合并）
+ */
+async function patchPanelState(patch) {
+  try {
+    var cur = await loadPanelState() || {};
+    var obj = {};
+    obj[STATE_KEY] = Object.assign({}, cur, patch, { updatedAt: Date.now() });
+    await chrome.storage.session.set(obj);
+    return obj[STATE_KEY];
+  } catch (e) {
+    console.warn('[tdkit] 状态保存失败:', e.message);
+    return null;
+  }
+}
+
+async function clearPanelState() {
+  try {
+    await chrome.storage.session.remove(STATE_KEY);
+  } catch (e) { /* 忽略 */ }
+}
+
+/* ==========================================================================
    任务控制（支持中途停止）
    ========================================================================== */
 
@@ -322,15 +366,22 @@ function newTaskId() {
  * @param {string} detail  细节文案
  */
 function emitProgress(taskId, phase, percent, detail) {
-  chrome.runtime.sendMessage({
-    type: 'progress',
-    taskId: taskId,
+  var payload = {
     phase: phase,
     percent: Math.max(0, Math.min(100, Math.round(percent))),
     detail: detail || '',
     at: Date.now()
-  }).catch(function () {
-    // popup 已关，忽略
+  };
+
+  // 1. 发给 popup（如果开着）
+  chrome.runtime.sendMessage(Object.assign({ type: 'progress', taskId: taskId }, payload))
+    .catch(function () { /* popup 已关，忽略 */ });
+
+  // 2. 存起来（popup 重开时能恢复）
+  patchPanelState({
+    status: phase === 'done' ? 'done' : 'running',
+    taskId: taskId,
+    progress: payload
   });
 }
 
@@ -371,8 +422,47 @@ async function generate(tabId, options) {
   const task = { id: newTaskId(), cancelled: false, abort: null };
   runningTasks.set(task.id, task);
 
+  // 开始前先记下任务（万一 popup 中途关掉，重开能看到「还在跑」）
+  await patchPanelState({
+    status: 'running',
+    taskId: task.id,
+    tabId: tabId,
+    startedAt: Date.now(),
+    result: null,
+    error: null,
+    progress: { phase: 'prepare', percent: 0, detail: '准备中', at: Date.now() }
+  });
+
   try {
-    return await runGenerate(task, tabId, options);
+    const res = await runGenerate(task, tabId, options);
+
+    // 结果落盘 —— 这是关键：popup 关了也能拿回来
+    await patchPanelState({
+      status: 'done',
+      result: res,
+      error: null
+    });
+
+    // 广播一次，让可能开着的新 popup 立刻显示
+    chrome.runtime.sendMessage({ type: 'generateDone', taskId: task.id }).catch(function () {});
+
+    return res;
+  } catch (e) {
+    const cancelled = !!e.cancelled;
+    await patchPanelState({
+      status: cancelled ? 'cancelled' : 'error',
+      error: cancelled ? '已停止' : e.message,
+      result: null
+    });
+
+    chrome.runtime.sendMessage({
+      type: 'generateFailed',
+      taskId: task.id,
+      cancelled: cancelled,
+      error: e.message
+    }).catch(function () {});
+
+    throw e;
   } finally {
     runningTasks.delete(task.id);
   }
@@ -787,6 +877,27 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
           sendResponse({ ok: false, error: e.message });
         }
       });
+    return true;
+  }
+
+  if (msg.action === 'getPanelState') {
+    (async function () {
+      var st = await loadPanelState();
+
+      // 如果状态说「running」但任务其实已经没了（比如 service worker 被回收），
+      // 修正成 error，避免 popup 一直显示进度条
+      if (st && st.status === 'running' && st.taskId && !runningTasks.has(st.taskId)) {
+        await patchPanelState({ status: 'error', error: '任务已中断（浏览器可能回收了后台进程），请重新生成' });
+        st = await loadPanelState();
+      }
+
+      sendResponse({ ok: true, state: st });
+    })();
+    return true;
+  }
+
+  if (msg.action === 'clearPanelState') {
+    clearPanelState().then(function () { sendResponse({ ok: true }); });
     return true;
   }
 

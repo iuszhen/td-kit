@@ -33,7 +33,6 @@
    * 为什么不用 getBoundingClientRect 做主要判据：
    *   有些元素在加载初期、或在某些布局模式下宽高为 0，
    *   但内容其实是要抓的。只用样式判断更稳。
-   *   真正的隐藏（display:none / visibility:hidden / hidden 属性）足够排除干扰。
    */
   function isVisible(el) {
     if (!el || el.nodeType !== 1) return false;
@@ -60,6 +59,43 @@
     }
     if (cs.opacity === '0' && cs.position !== 'fixed') return false;
 
+    return true;
+  }
+
+  /**
+   * 是否被隐藏（只判断自己，不递归查父级）
+   *
+   * 用途：隐藏的弹窗/表单也要提取，但要标出来「这个是隐藏的」。
+   */
+  function isHidden(el) {
+    return !isVisible(el);
+  }
+
+  /**
+   * 是否在隐藏的祖先里
+   *
+   * 弹窗常见结构：外层 .modal 有 display:none，里面全是好的。
+   * 只看子元素自身是「可见」的，但实际整个被藏着。
+   */
+  function hasHiddenAncestor(el) {
+    var node = el.parentElement;
+    var depth = 0;
+    while (node && node !== document.body && depth < 12) {
+      if (!isVisible(node)) return true;
+      node = node.parentElement;
+      depth++;
+    }
+    return false;
+  }
+
+  /**
+   * 元素是否「算进来」
+   *
+   * 规则：可见的要，隐藏的也要 —— 但隐藏的会在结果里标注。
+   * 唯一排除：脚本、样式这类没意义的标签（在 simplifyHtml 里处理）。
+   */
+  function includeElement(el) {
+    if (!el || el.nodeType !== 1) return false;
     return true;
   }
 
@@ -122,8 +158,9 @@
     const SKIP_HEADERS = ['操作', '操作栏', ''];
 
     tables.forEach(function (table, idx) {
-      if (idx >= 3) return;
-      if (!isVisible(table)) return;
+      if (idx >= 6) return;
+      // 隐藏的表格也要提取（弹窗里的明细表可能是藏着的）
+      var hiddenTbl = isHidden(table) || hasHiddenAncestor(table);
 
       // 表头（保留原始顺序，记录哪些列要跳过）
       const ths = table.querySelectorAll('thead th, .el-table__header th');
@@ -161,7 +198,8 @@
           skippedColumns: skipIndexes.length,
           headers: headers,
           sampleRows: rows,
-          rowCount: trs.length
+          rowCount: trs.length,
+          hidden: !!hiddenTbl
         });
       }
     });
@@ -177,8 +215,9 @@
     const inputs = document.querySelectorAll('input:not([type=hidden]), select, textarea');
 
     inputs.forEach(function (el, idx) {
-      if (idx >= 25) return;
-      if (!isVisible(el)) return;
+      if (idx >= 60) return;
+      // 隐藏的表单也要（新增弹窗、抽屉里的字段）
+      var hidden = isHidden(el) || hasHiddenAncestor(el);
 
       // 找 label
       let label = '';
@@ -224,6 +263,7 @@
         required: !!required,
         placeholder: placeholder,
         hasRealLabel: !!(el.id && document.querySelector('label[for="' + el.id + '"]')),
+        hidden: !!hidden,
         options: el.tagName === 'SELECT'
           ? Array.from(el.options).slice(0, 8).map(function (o) { return o.text.trim(); })
           : undefined
@@ -242,7 +282,7 @@
 
     for (let i = 0; i < candidates.length && items.length < MAX_LIST_ITEMS; i++) {
       const el = candidates[i];
-      if (!isVisible(el)) continue;
+      if (!isVisible(el) && !hasHiddenAncestor(el) && !el.querySelector("input,select,textarea,table")) continue;
       const t = shortText(el, 120);
       if (t && t.length > 5) items.push(t);
     }
@@ -287,8 +327,8 @@
     const actions = [];
     const els = document.querySelectorAll('button, .el-button, .ant-btn, a.btn');
     els.forEach(function (el, idx) {
-      if (idx >= 20) return;
-      if (!isVisible(el)) return;
+      if (idx >= 40) return;
+      var hiddenBtn = isHidden(el) || hasHiddenAncestor(el);
       const t = shortText(el, 12);
       if (t && !/^(×|x|关闭|close)$/i.test(t)) actions.push(t);
     });
@@ -337,7 +377,7 @@
 
       const tag = node.tagName;
       if (SKIP_TAGS.has(tag)) return '';
-      if (!isVisible(node)) return '';
+      // 隐藏的也保留（弹窗内容），由 AI 判断
 
       const attrs = [];
       for (const attr of Array.from(node.attributes || [])) {
@@ -377,6 +417,158 @@
   }
 
   /* ==========================================================================
+     iframe 穿透
+     ========================================================================== */
+
+  /**
+   * 从同域 iframe 里提取内容
+   *
+   * 企业后台常见「框架页 + iframe 内容区」。
+   * 同域的直接读，跨域的读不到（浏览器限制，无解）。
+   */
+  function extractIframeContents() {
+    var results = [];
+    var frames = document.querySelectorAll('iframe');
+
+    Array.from(frames).slice(0, 5).forEach(function (frame) {
+      var doc = null;
+      try {
+        doc = frame.contentDocument;
+      } catch (e) {
+        doc = null;
+      }
+
+      if (!doc || !doc.body || !doc.body.innerHTML) {
+        results.push({
+          src: (frame.src || '').slice(0, 120),
+          accessible: false,
+          reason: '跨域，浏览器不允许读取'
+        });
+        return;
+      }
+
+      try {
+        var tables = [];
+        var thEls = doc.querySelectorAll('thead th');
+        var trs = doc.querySelectorAll('tbody tr');
+        if (thEls.length || trs.length) {
+          var headers = Array.from(thEls).map(function (t) { return shortText(t, 20); })
+            .filter(function (t) { return t && SKIP_HEADERS.indexOf(t) < 0; });
+          var rows = [];
+          for (var i = 0; i < Math.min(trs.length, MAX_TABLE_ROWS); i++) {
+            var cells = Array.from(trs[i].querySelectorAll('td')).map(function (td) {
+              return shortText(td, 40);
+            });
+            if (cells.some(function (c) { return c; })) rows.push(cells);
+          }
+          if (headers.length || rows.length) {
+            tables.push({ headers: headers, sampleRows: rows, rowCount: trs.length, hidden: false });
+          }
+        }
+
+        var fields = [];
+        Array.from(doc.querySelectorAll('input:not([type=hidden]), select, textarea'))
+          .slice(0, 50)
+          .forEach(function (el, i) {
+            var type = el.tagName === 'SELECT' ? 'select'
+              : el.tagName === 'TEXTAREA' ? 'textarea' : (el.type || 'text');
+            fields.push({
+              label: el.getAttribute('placeholder') || el.getAttribute('name') || ('字段' + (i + 1)),
+              type: type,
+              required: el.hasAttribute('required'),
+              placeholder: el.getAttribute('placeholder') || '',
+              hidden: isHidden(el),
+              options: el.tagName === 'SELECT'
+                ? Array.from(el.options).slice(0, 8).map(function (o) { return o.text.trim(); })
+                : undefined
+            });
+          });
+
+        results.push({
+          src: (frame.src || (doc.location && doc.location.href) || '').slice(0, 120),
+          accessible: true,
+          title: doc.title || '',
+          tables: tables,
+          forms: fields
+        });
+      } catch (e) {
+        results.push({
+          src: (frame.src || '').slice(0, 120),
+          accessible: false,
+          reason: '读取异常：' + e.message
+        });
+      }
+    });
+
+    return results;
+  }
+
+  /* ==========================================================================
+     主内容识别
+     ========================================================================== */
+
+  /**
+   * 判断页面「主体」是什么
+   *
+   * 为什么要这个：
+   *   后台系统一个页面常混着多种东西：
+   *   上面是新增表单，下面是联系人/银行信息两个空表格。
+   *   不判断的话，AI 会拿空表格去设计，完全跑偏。
+   *
+   * 判断依据（按优先级）：
+   *   1. 表单字段数 ≥ 5 且有标题含「新增/编辑/申请/登记」→ 表单页为主
+   *   2. 有数据行的表格（rowCount > 0）→ 列表页为主
+   *   3. 都没有 → 表单/列表各算
+   */
+  function detectPrimaryContent(tables, forms) {
+    var visibleForms = forms.filter(function (f) { return !f.hidden; });
+    var filledTables = tables.filter(function (t) { return t.rowCount > 0; });
+    var emptyTables = tables.filter(function (t) { return t.rowCount === 0; });
+
+    // 页面标题线索
+    var titleText = (document.title || '') + ' ' + (
+      document.querySelector('h1, h2, h3, .page-title, .title') ?
+      textOf(document.querySelector('h1, h2, h3, .page-title, .title')) : ''
+    );
+
+    var looksLikeForm = visibleForms.length >= 5 &&
+      /新增|编辑|申请|登记|填写|创建|修改/.test(titleText);
+
+    var result = {
+      primary: 'unknown',
+      reason: '',
+      formFieldCount: visibleForms.length,
+      filledTableCount: filledTables.length,
+      emptyTableCount: emptyTables.length
+    };
+
+    if (looksLikeForm && filledTables.length === 0) {
+      result.primary = 'form';
+      result.reason = '页面有 ' + visibleForms.length + ' 个表单字段，标题像「新增/编辑」，且没有带数据的表格';
+    } else if (looksLikeForm && filledTables.length > 0) {
+      result.primary = 'form-with-subtables';
+      result.reason = '主体是表单（' + visibleForms.length + ' 个字段），下方带 ' +
+        filledTables.length + ' 个子表（明细/联系人/附件之类）';
+    } else if (filledTables.length > 0) {
+      result.primary = 'table-list';
+      result.reason = '有 ' + filledTables.length + ' 个带数据的表格';
+    } else if (visibleForms.length > 0) {
+      result.primary = 'form';
+      result.reason = '有 ' + visibleForms.length + ' 个表单字段';
+    } else if (emptyTables.length > 0) {
+      result.primary = 'empty-table';
+      result.reason = '只有 ' + emptyTables.length + ' 个空表格，没有数据';
+    }
+
+    if (emptyTables.length && result.primary !== 'empty-table') {
+      result.note = '页面还有 ' + emptyTables.length +
+        ' 个空表格（如联系人/银行信息），它们是子表，不要当成主列表设计';
+    }
+
+    return result;
+  }
+
+  /* ==========================================================================
      主提取函数
      ========================================================================== */
 
@@ -389,6 +581,8 @@
     const tabs = extractTabs();
     const actions = extractActions();
     const iframes = detectIframes();
+    const frameContents = extractIframeContents();
+    const primary = detectPrimaryContent(tables, forms);
 
     // 结构化摘要（给 AI 看「这是什么页面」）
     const summary = buildSummary({
@@ -399,7 +593,9 @@
       nav: nav,
       tabs: tabs,
       actions: actions,
-      iframes: iframes
+      iframes: iframes,
+      frameContents: frameContents,
+      primary: primary
     });
 
     return {
@@ -414,10 +610,22 @@
       tabs: tabs,
       actions: actions,
       iframes: iframes,
+      frameContents: frameContents,
+      primary: primary,
       summary: summary,
       html: simplifyHtml(document.body),
       extractedAt: new Date().toISOString()
     };
+  }
+
+  /**
+   * 单个表单字段的描述行
+   */
+  function formFieldLine(f) {
+    var line = f.label + ' [' + f.type + ']' + (f.required ? ' 必填' : '');
+    if (f.placeholder) line += ' 占位「' + f.placeholder + '」';
+    if (f.options && f.options.length) line += ' 选项：' + f.options.join('/');
+    return line;
   }
 
   /**
@@ -426,19 +634,54 @@
   function buildSummary(d) {
     const lines = [];
 
-    lines.push('页面类型：' + ({
-      'table-list': '数据表格页（有表格，通常是有筛选的列表）',
-      'form': '表单页',
-      'list': '列表页',
-      'dashboard': '数据看板',
-      'unknown': '无法判断'
-    }[d.pageType.type] || d.pageType.type));
+    // 页面类型 —— 有主内容判定时以它为准，避免和下面的判定自相矛盾
+    var primaryType = d.primary && d.primary.primary;
+    var typeLabel;
+
+    if (primaryType === 'form' || primaryType === 'form-with-subtables') {
+      typeLabel = primaryType === 'form-with-subtables'
+        ? '表单页 + 子表'
+        : '表单页（主体是填写表单）';
+    } else if (primaryType === 'table-list') {
+      typeLabel = '列表页（有表格，通常是有筛选的列表）';
+    } else if (primaryType === 'empty-table') {
+      typeLabel = '空表格页（没有数据）';
+    } else {
+      typeLabel = {
+        'table-list': '数据表格页（有表格，通常是有筛选的列表）',
+        'form': '表单页',
+        'list': '列表页',
+        'dashboard': '数据看板',
+        'unknown': '无法判断'
+      }[d.pageType.type] || d.pageType.type;
+    }
+
+    lines.push('页面类型：' + typeLabel);
+
+    // 主内容判定放在最前面 —— 这是最关键的信号，AI 必须先知道该设计什么
+    if (d.primary && d.primary.primary !== 'unknown') {
+      var labelMap = {
+        'form': '📋 表单页（主体是填写表单）',
+        'form-with-subtables': '📋 表单页 + 子表（主体是表单，下方列表是明细/附属信息）',
+        'table-list': '📊 列表页（主体是数据表格）',
+        'empty-table': '⚠️ 只有空表格，没有数据可参考'
+      };
+      lines.push('');
+      lines.push('## 主内容判定');
+      lines.push(labelMap[d.primary.primary] || d.primary.primary);
+      lines.push('依据：' + d.primary.reason);
+      if (d.primary.note) lines.push('注意：' + d.primary.note);
+      lines.push('');
+      lines.push('👉 **设计时以主内容为准。** 如果是表单页，就按表单设计；下方的空表格是子表，');
+      lines.push('   不要把它当成主列表。');
+    }
 
     if (d.tables.length) {
       lines.push('');
       lines.push('## 表格');
       d.tables.forEach(function (t, i) {
-        lines.push('表格 ' + (i + 1) + '：' + t.columnCount + ' 列，共 ' + t.rowCount + ' 行');
+        var flag = t.hidden ? ' [隐藏·可能是弹窗/抽屉里的]' : '';
+        lines.push('表格 ' + (i + 1) + '：' + t.columnCount + ' 列，共 ' + t.rowCount + ' 行' + flag);
         if (t.headers.length) lines.push('  表头：' + t.headers.join(' | '));
         t.sampleRows.forEach(function (r, ri) {
           lines.push('  样本' + (ri + 1) + '：' + r.join(' | '));
@@ -447,14 +690,28 @@
     }
 
     if (d.forms.length) {
+      var shownForms = d.forms.filter(function (f) { return !f.hidden; });
+      var hiddenForms = d.forms.filter(function (f) { return f.hidden; });
+
       lines.push('');
-      lines.push('## 表单字段（' + d.forms.length + ' 个）');
-      d.forms.forEach(function (f) {
-        let line = '  - ' + f.label + ' [' + f.type + ']' + (f.required ? ' 必填' : '');
-        if (f.placeholder) line += ' 占位「' + f.placeholder + '」';
-        if (f.options && f.options.length) line += ' 选项：' + f.options.join('/');
-        lines.push(line);
-      });
+      lines.push('## 表单字段（共 ' + d.forms.length + ' 个' +
+        (hiddenForms.length ? '，其中 ' + hiddenForms.length + ' 个在隐藏区域' : '') + '）');
+
+      if (shownForms.length) {
+        lines.push('### 可见');
+        shownForms.forEach(function (f) {
+          lines.push('  - ' + formFieldLine(f));
+        });
+      }
+
+      if (hiddenForms.length) {
+        lines.push('');
+        lines.push('### 隐藏（弹窗 / 抽屉 / 未展开区域）');
+        lines.push('这些字段用户点击某个按钮后才会出现，通常是「新增」「编辑」表单。');
+        hiddenForms.forEach(function (f) {
+          lines.push('  - ' + formFieldLine(f));
+        });
+      }
     }
 
     if (d.tabs.length) {
@@ -481,6 +738,33 @@
       const blocked = d.iframes.filter(function (f) { return !f.accessible; }).length;
       if (blocked === d.iframes.length) {
         lines.push('  ⚠️ 所有 iframe 都读不到。如果页面主体在 iframe 里，提取的内容可能不完整。');
+      }
+    }
+
+    // iframe 里的实际内容
+    if (d.frameContents && d.frameContents.length) {
+      var readable = d.frameContents.filter(function (f) { return f.accessible; });
+      if (readable.length) {
+        lines.push('');
+        lines.push('## iframe 里的内容（' + readable.length + ' 个可读）');
+        readable.forEach(function (f, i) {
+          lines.push('iframe ' + (i + 1) + '：' + (f.title || f.src || '(无标题)'));
+          if (f.tables && f.tables.length) {
+            f.tables.forEach(function (t) {
+              lines.push('  表格：' + t.headers.join(' | ') + '（' + t.rowCount + ' 行）');
+              t.sampleRows.forEach(function (r, ri) {
+                lines.push('  样本' + (ri + 1) + '：' + r.join(' | '));
+              });
+            });
+          }
+          if (f.forms && f.forms.length) {
+            var vf = f.forms.filter(function (x) { return !x.hidden; });
+            lines.push('  表单字段（' + vf.length + ' 个可见 / 共 ' + f.forms.length + '）：');
+            vf.slice(0, 30).forEach(function (x) {
+              lines.push('    - ' + formFieldLine(x));
+            });
+          }
+        });
       }
     }
 
