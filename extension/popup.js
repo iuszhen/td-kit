@@ -625,6 +625,14 @@
       });
     }
 
+    // 打开读图测试页
+    var testImgBtn = $('btnTestImage');
+    if (testImgBtn) {
+      testImgBtn.addEventListener('click', function () {
+        chrome.tabs.create({ url: chrome.runtime.getURL('test-image.html') });
+      });
+    }
+
     // 产出标签（多选）
     document.querySelectorAll('[data-out]').forEach(function (tag) {
       tag.addEventListener('click', function () {

@@ -41,6 +41,8 @@
         "compare.js",
         "diag.html",
         "diag.js",
+        "test-image.html",
+        "test-image.js",
         "popup.css",
         "zip.js",
         "update.js",

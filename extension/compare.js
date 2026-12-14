@@ -23,7 +23,7 @@
     device: { w: 375, h: 667 },
     snapshotMode: 'render',   // render | source
     splitRatio: 0.5,
-    useScreenshot: false,     // 截图辅助
+    useScreenshot: true,      // 截图辅助：默认开启，图片照传
     manualScreenshot: null,   // 手动上传的截图（base64）
     warnedIssues: false
   };
@@ -618,12 +618,11 @@
     $('model').value = cfg.model || 'deepseek-flash';
     if (cfg.requirement) $('requirement').value = cfg.requirement;
 
-    // 截图辅助状态
-    if (cfg.useScreenshot) {
-      state.useScreenshot = true;
-      $('btnScreenshot').classList.add('cmp-mini-btn--active');
-      $('btnScreenshotText').textContent = '截图已开';
-    }
+    // 截图辅助：默认开启。存过值就以存的为准。
+    var shotOn = cfg.useScreenshot !== false;
+    state.useScreenshot = shotOn;
+    $('btnScreenshot').classList.toggle('cmp-mini-btn--active', shotOn);
+    $('btnScreenshotText').textContent = shotOn ? '截图已开' : '截图辅助';
 
     // 从弹窗带过来的手动截图
     try {
@@ -744,28 +743,14 @@
     });
 
     // 截图辅助开关
-    $('btnScreenshot').addEventListener('click', async function () {
+    $('btnScreenshot').addEventListener('click', function () {
       state.useScreenshot = !state.useScreenshot;
       this.classList.toggle('cmp-mini-btn--active', state.useScreenshot);
       $('btnScreenshotText').textContent = state.useScreenshot ? '截图已开' : '截图辅助';
-
       chrome.storage.local.set({ useScreenshot: state.useScreenshot });
 
-      if (!state.useScreenshot) return;
-
-      // 开的时候先提醒模型要求
-      var model = ($('model').value || '').toLowerCase();
-      var visionOk = /gpt-4o|gpt-4-vision|claude-3|gemini|qwen-vl|glm-4v|deepseek-vl|vision|4o/.test(model);
-
-      if (visionOk) {
+      if (state.useScreenshot) {
         toast('已开启：生成时会把页面截图一起发给 AI', 'ok');
-      } else {
-        toast(
-          '已开启截图，但当前模型「' + model + '」可能不支持图片输入。\n' +
-          'DeepSeek 官方模型不支持视觉，建议换成 gpt-4o 或 qwen-vl-max。\n' +
-          '如果模型不支持，生成会失败并提示。',
-          'error'
-        );
       }
     });
 

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>截图传图测试</title>
+<style>
+body{font-family:-apple-system,"PingFang SC",sans-serif;margin:0;padding:20px;background:#f5f5f5;font-size:13px;color:#333}
+h1{font-size:16px;margin:0 0 4px}
+.sub{color:#888;font-size:12px;margin-bottom:18px}
+.card{background:#fff;border-radius:8px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card h2{font-size:13px;margin:0 0 10px;display:flex;align-items:center;gap:6px}
+label{display:block;margin-bottom:10px}
+label span{display:block;font-size:11px;color:#888;margin-bottom:4px}
+input,textarea{width:100%;padding:7px 9px;border:1px solid #ddd;border-radius:5px;font-size:12px;font-family:inherit;box-sizing:border-box}
+textarea{resize:vertical;min-height:60px}
+button{padding:8px 16px;border:1px solid #ddd;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;margin-right:8px}
+button.primary{background:#0052d9;color:#fff;border-color:#0052d9}
+button:disabled{opacity:.5;cursor:not-allowed}
+pre{margin:0;padding:10px;background:#f7f7f7;border-radius:6px;font-size:11px;line-height:1.65;max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.ok{color:#2ba471;font-weight:600}
+.bad{color:#d54941;font-weight:600}
+.warn{color:#e37318;font-weight:600}
+.row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;align-items:flex-start}
+.preview{border:1px solid #eee;border-radius:6px;padding:6px;background:#fafafa}
+.preview img{display:block;max-width:280px;border-radius:4px}
+.meta{font-size:11px;color:#888;margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:11px;margin-top:8px}
+th,td{padding:6px 8px;border-bottom:1px solid #eee;text-align:left}
+th{color:#888;font-weight:normal;background:#fafafa}
+</style>
+</head>
+<body>
+<h1>截图传图测试</h1>
+<div class="sub">验证「模型到底能不能收到图片」—— 直接看 API 的真实反应</div>
+
+<div class="card">
+  <h2>① API 配置</h2>
+  <label>
+    <span>API 地址</span>
+    <input id="apiBase" placeholder="https://api.deepseek.com/v1">
+  </label>
+  <label>
+    <span>API Key</span>
+    <input id="apiKey" type="password" placeholder="sk-...">
+  </label>
+  <label>
+    <span>模型</span>
+    <input id="model" placeholder="deepseek-flash">
+  </label>
+</div>
+
+<div class="card">
+  <h2>② 测试图片</h2>
+  <div class="row">
+    <div>
+      <button id="btnMakeShot">截取当前页面</button>
+      <button id="btnPickFile">选一张图</button>
+      <button id="btnMakeCanvas">生成测试图（红方块）</button>
+      <input type="file" id="fileInput" accept="image/*" style="display:none">
+    </div>
+  </div>
+  <div class="row">
+    <div class="preview" id="shotPreview">
+      <div style="padding:24px 40px;color:#bbb;font-size:11px">还没图片</div>
+    </div>
+    <div id="shotMeta" class="meta"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>③ 开始测试</h2>
+  <button class="primary" id="btnTest">发一次请求试试</button>
+  <div id="status" style="margin-top:10px;font-size:12px"></div>
+</div>
+
+<div class="card">
+  <h2>④ 结果</h2>
+  <div id="resultDetail"></div>
+</div>
+
+<div class="card">
+  <h2>⑤ 请求体（不含 base64，太长）</h2>
+  <pre id="payloadView">（还没发请求）</pre>
+</div>
+
+<script src="test-image.js"></script>
+</body>
+</html>
