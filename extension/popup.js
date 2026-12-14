@@ -433,7 +433,12 @@
     stats.push('字段 ' + (page.forms ? page.forms.length : 0) + ' 个');
     stats.push('表格 ' + (page.tables ? page.tables.length : 0) + ' 个');
     if (page.nav && page.nav.length) stats.push('导航 ' + page.nav.length + ' 项');
-    if (page.actions && page.actions.length) stats.push('按钮 ' + page.actions.length + ' 个');
+    if (page.actions) {
+      var btnCount = (page.actions.main ? page.actions.main.length : 0) +
+        (page.actions.globalTop ? page.actions.globalTop.length : 0) +
+        (page.actions.globalSide ? page.actions.globalSide.length : 0);
+      if (btnCount) stats.push('按钮 ' + btnCount + ' 个');
+    }
     if (page.iframes && page.iframes.length) {
       var blocked = page.iframes.filter(function (f) { return !f.accessible; }).length;
       stats.push('iframe ' + page.iframes.length + ' 个' + (blocked ? '（' + blocked + ' 个读不到）' : ''));
@@ -483,7 +488,8 @@
         'form': '表单页',
         'form-with-subtables': '表单页+子表',
         'table-list': '列表页',
-        'empty-table': '空表格'
+        'empty-table': '空表格',
+        'dashboard': '看板页'
       }[page.primary.primary] || '';
     }
 

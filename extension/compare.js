@@ -185,7 +185,8 @@
       'form': '表单页',
       'form-with-subtables': '表单页 + 子表',
       'table-list': '列表页',
-      'empty-table': '空表格'
+      'empty-table': '空表格',
+        'dashboard': '看板页'
     }[p.primary && p.primary.primary] || p.pageType;
 
     var parts = [primaryLabel];

@@ -327,16 +327,89 @@
   /**
    * 提取操作按钮（用于判断有哪些动作）
    */
+  /**
+   * 判断按钮所处的位置类别
+   *
+   * 为什么需要：
+   *   后台页面有一堆「全局按钮」——顶栏的下载/消息/待办/AI助手、
+   *   侧栏折叠、页面右上角的通知。
+   *   这些和当前业务页面无关。
+   *
+   *   之前不分类，AI 看到「页面操作按钮：下载 / 消息 / 待办 / AI助手 / 保存」，
+   *   很容易把「下载」当成主要内容，直接设计出一个「下载记录」页面。
+   *
+   * @returns {'global-top'|'global-side'|'main'|'batch'}
+   */
+  function classifyButton(el) {
+    var node = el;
+    var depth = 0;
+
+    while (node && node !== document.body && depth < 12) {
+      var cls = (node.className && node.className.baseVal !== undefined)
+        ? node.className.baseVal : (node.className || '');
+      var id = node.id || '';
+      var tag = (node.tagName || '').toLowerCase();
+      var role = node.getAttribute ? (node.getAttribute('role') || '') : '';
+
+      var joined = (cls + ' ' + id).toLowerCase();
+
+      // 顶栏：header / navbar / topbar / app-header
+      if (/navbar|topbar|app-header|page-header|global-header|layout-header/.test(joined) ||
+          (tag === 'header') ||
+          role === 'banner') {
+        return 'global-top';
+      }
+
+      // 侧栏：sidebar / aside / menu / drawer-nav
+      if (/sidebar|sider|aside|left-menu|nav-menu|menu-container/.test(joined) ||
+          (tag === 'aside') ||
+          role === 'navigation') {
+        return 'global-side';
+      }
+
+      node = node.parentElement;
+      depth++;
+    }
+
+    // 再按位置判断：页面顶部 80px 内的，多半是顶栏
+    try {
+      var rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.top < 80) return 'global-top';
+      // 左侧 200px 内的竖排
+      if (rect.width > 0 && rect.left < 200 && rect.height < 60) return 'global-side';
+    } catch (e) { /* 忽略 */ }
+
+    return 'main';
+  }
+
   function extractActions() {
-    const actions = [];
-    const els = document.querySelectorAll('button, .el-button, .ant-btn, a.btn');
-    els.forEach(function (el, idx) {
-      if (idx >= 40) return;
+    const main = [];      // 页面自己的操作：保存、提交、新增、查询
+    const globalTop = []; // 顶栏：下载、消息、待办、AI助手、头像
+    const globalSide = [];// 侧栏：折叠、菜单
+
+    const els = document.querySelectorAll('button, .el-button, .ant-btn, a.btn, [role="button"]');
+    Array.from(els).slice(0, 60).forEach(function (el) {
       var hiddenBtn = isHidden(el) || hasHiddenAncestor(el);
+      if (hiddenBtn) return;
+
       const t = shortText(el, 12);
-      if (t && !/^(×|x|关闭|close)$/i.test(t)) actions.push(t);
+      if (!t || /^(×|x|关闭|close|⋯|\.\.\.)$/i.test(t)) return;
+
+      var where = classifyButton(el);
+      if (where === 'global-top') globalTop.push(t);
+      else if (where === 'global-side') globalSide.push(t);
+      else main.push(t);
     });
-    return Array.from(new Set(actions)).slice(0, 12);
+
+    function uniq(arr, n) {
+      return Array.from(new Set(arr)).slice(0, n);
+    }
+
+    return {
+      main: uniq(main, 12),
+      globalTop: uniq(globalTop, 10),
+      globalSide: uniq(globalSide, 6)
+    };
   }
 
   /**
@@ -678,6 +751,43 @@
     };
   }
 
+  /**
+   * 判断页面是否有「看板 / 首页」特征
+   *
+   * 特征：图表容器、大号统计数字、卡片式指标
+   * 这类页面既没表单也没数据表格，靠这些信号识别
+   */
+  function hasDashboardSignals() {
+    // 图表容器
+    var chartSel = 'canvas, svg.chart, [class*="chart"], [class*="echarts"], ' +
+      '[class*="g2-"], [class*="highcharts"], [id*="chart"]';
+    var charts = document.querySelectorAll(chartSel);
+    if (charts.length >= 1) return true;
+
+    // 大号数字（统计卡片）
+    try {
+      var bigNumbers = 0;
+      document.querySelectorAll('span, div, p, h2, h3, h4').forEach(function (el) {
+        if (el.children.length > 0) return;   // 只看叶子
+        var t = (el.textContent || '').trim();
+        // 纯数字或带千分位/百分号，且长度够
+        if (/^[\d,.]{3,}(%|万|亿|元)?$/.test(t)) {
+          var fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+          if (fs >= 18) bigNumbers++;
+        }
+      });
+      if (bigNumbers >= 3) return true;
+    } catch (e) { /* 忽略 */ }
+
+    // 卡片式指标容器
+    var cards = document.querySelectorAll(
+      '[class*="stat"], [class*="metric"], [class*="kpi"], [class*="overview"], [class*="summary-card"]'
+    );
+    if (cards.length >= 3) return true;
+
+    return false;
+  }
+
   function detectPrimaryContent(tables, forms) {
     var visibleForms = forms.filter(function (f) { return !f.hidden; });
     var filledTables = tables.filter(function (t) { return t.rowCount > 0; });
@@ -738,6 +848,10 @@
     } else if (emptyTables.length > 0) {
       result.primary = 'empty-table';
       result.reason = '只有 ' + emptyTables.length + ' 个空表格，没有数据';
+    } else if (hasDashboardSignals()) {
+      // 没有表单也没有数据表格，但有图表/统计数字 → 看板页
+      result.primary = 'dashboard';
+      result.reason = '没有表单和数据表格，但有图表或统计数字区域';
     }
 
     if (emptyTables.length && result.primary !== 'empty-table') {
@@ -1082,6 +1196,8 @@
       typeLabel = '列表页（有表格，通常是有筛选的列表）';
     } else if (primaryType === 'empty-table') {
       typeLabel = '空表格页（没有数据）';
+    } else if (primaryType === 'dashboard') {
+      typeLabel = '看板页（图表 + 统计指标）';
     } else {
       typeLabel = {
         'table-list': '数据表格页（有表格，通常是有筛选的列表）',
@@ -1101,7 +1217,8 @@
         'form': '📋 表单页（主体是填写表单）',
         'form-with-subtables': '📋 表单页 + 子表（主体是表单，下方列表是明细/附属信息）',
         'table-list': '📊 列表页（主体是数据表格）',
-        'empty-table': '⚠️ 只有空表格，没有数据可参考'
+        'empty-table': '⚠️ 只有空表格，没有数据可参考',
+        'dashboard': '📈 看板/首页（图表 + 统计指标）'
       };
       lines.push('');
       lines.push('## 主内容判定');
@@ -1114,6 +1231,10 @@
         lines.push('👉 **重点：用户现在打开的是弹窗表单，请把这个表单转成移动端页面。**');
         lines.push('   页面背景里的列表是上一层的列表页，**不要**把它当成主界面来设计。');
         lines.push('   移动端合理的做法是：整屏表单 + 底部固定操作栏（取消/提交）。');
+      } else if (d.primary.primary === 'dashboard') {
+        lines.push('👉 **这是看板/首页，请把图表和统计指标转成移动端展示。**');
+        lines.push('   移动端合理做法：顶部关键指标卡片（2列）+ 下方图表纵向排列。');
+        lines.push('   **不要**把顶栏的下载/消息/待办等全局功能做成页面主体。');
       } else {
         lines.push('👉 **设计时以主内容为准。** 如果是表单页，就按表单设计；下方的空表格是子表，');
         lines.push('   不要把它当成主列表。');
@@ -1180,9 +1301,31 @@
       lines.push('## 导航（' + d.nav.length + ' 项）：' + d.nav.join(' / '));
     }
 
-    if (d.actions.length) {
+    // 操作按钮 —— 必须分类，否则 AI 会把顶栏的「下载」当主要内容
+    var acts = d.actions || {};
+    var hasAnyAction = (acts.main && acts.main.length) ||
+      (acts.globalTop && acts.globalTop.length) ||
+      (acts.globalSide && acts.globalSide.length);
+
+    if (hasAnyAction) {
       lines.push('');
-      lines.push('## 页面操作按钮：' + d.actions.join(' / '));
+
+      if (acts.main && acts.main.length) {
+        lines.push('## 页面操作按钮（当前业务页的）：' + acts.main.join(' / '));
+      }
+
+      if (acts.globalTop && acts.globalTop.length) {
+        lines.push('');
+        lines.push('## 顶栏全局按钮：' + acts.globalTop.join(' / '));
+        lines.push('⛔ 以上是系统级功能（下载中心、消息、待办、AI 助手等），');
+        lines.push('   **不属于当前页面内容，绝对不要以它们为主题设计页面。**');
+      }
+
+      if (acts.globalSide && acts.globalSide.length) {
+        lines.push('');
+        lines.push('## 侧栏/导航按钮：' + acts.globalSide.join(' / '));
+        lines.push('⛔ 同样属于全局框架，不要当作页面主体。');
+      }
     }
 
     if (d.iframes.length) {
