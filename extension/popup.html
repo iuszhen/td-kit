@@ -97,13 +97,40 @@
 
   <!-- 页面信息 -->
   <section class="page-card" id="pageInfo">
-    <div class="page-card__row">
+    <div class="page-card__row" id="pageCardRow">
       <span class="page-card__icon"><span data-icon="desktop" data-size="16"></span></span>
       <div class="page-card__body">
         <div class="page-card__title" id="pageTitle">正在读取页面…</div>
         <div class="page-card__meta" id="pageMeta"></div>
       </div>
-      <span class="page-card__arrow"><span data-icon="chevron-right" data-size="16"></span></span>
+      <span class="page-card__arrow"><span data-icon="chevron-down" data-size="16"></span></span>
+    </div>
+
+    <!-- 识别结果明细（可展开） -->
+    <div class="inspect" id="inspect" hidden>
+      <div class="inspect__tabs">
+        <button class="inspect__tab inspect__tab--active" data-inspect="summary">结构</button>
+        <button class="inspect__tab" data-inspect="fields">字段</button>
+        <button class="inspect__tab" data-inspect="tables">表格</button>
+        <button class="inspect__tab" data-inspect="html">HTML</button>
+      </div>
+      <div class="inspect__body">
+        <div class="inspect__pane" id="inspectSummary">
+          <pre class="inspect__text" id="inspectSummaryText"></pre>
+        </div>
+        <div class="inspect__pane" id="inspectFields" hidden></div>
+        <div class="inspect__pane" id="inspectTables" hidden></div>
+        <div class="inspect__pane" id="inspectHtml" hidden>
+          <pre class="inspect__text inspect__text--code" id="inspectHtmlText"></pre>
+        </div>
+      </div>
+      <div class="inspect__foot">
+        <span class="inspect__stat" id="inspectStat"></span>
+        <button class="inspect__copy" id="inspectCopy">
+          <span data-icon="copy" data-size="12"></span>
+          <span>复制摘要</span>
+        </button>
+      </div>
     </div>
   </section>
 

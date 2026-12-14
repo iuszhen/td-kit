@@ -197,24 +197,9 @@
       try {
         var res = await chrome.tabs.sendMessage(tab.id, { action: 'analyzePage' });
         if (res && res.ok) {
-          state.page = res.data;
-          var typeName = {
-            'table-list': '数据表格页',
-            'form': '表单页',
-            'list': '列表页',
-            'dashboard': '数据看板',
-            'unknown': '未知类型'
-          }[res.data.pageType] || res.data.pageType;
-
-          var parts = [typeName];
-          if (res.data.tables.length) parts.push(res.data.tables.length + ' 个表格');
-          if (res.data.forms.length) parts.push(res.data.forms.length + ' 个字段');
-          if (res.data.tabs.length) parts.push(res.data.tabs.length + ' 个 Tab');
-          if (res.data.iframes.length) {
-            var blocked = res.data.iframes.filter(function (f) { return !f.accessible; }).length;
-            if (blocked) parts.push('⚠️ ' + blocked + ' 个 iframe 读不到');
-          }
-          $('pageMeta').textContent = parts.join(' · ');
+          // 渲染明细面板（用户可点开验证提取结果）
+          renderInspect(res.data);
+          $('pageInfo').hidden = false;
         }
       } catch (e) {
         $('pageMeta').textContent = tab.url + '（无法读取结构，刷新页面后重试）';
@@ -368,10 +353,215 @@
   }
 
   /* ==========================================================================
+     识别结果明细
+     ========================================================================== */
+
+  /**
+   * 渲染「它到底抓到了什么」
+   *
+   * 这是让用户能验证的核心：点开卡片就能看到提取的所有东西，
+   * 和自己眼睛看到的页面对照，不一致就知道是提取漏了。
+   */
+  function renderInspect(page) {
+    state.page = page;
+
+    // —— 结构：完整摘要 ——
+    $('inspectSummaryText').textContent = page.summary || '（无摘要）';
+
+    // —— 字段清单 ——
+    var fieldBox = $('inspectFields');
+    if (!page.forms || !page.forms.length) {
+      fieldBox.innerHTML = '<div class="table-empty">没有提取到表单字段</div>';
+    } else {
+      var visible = page.forms.filter(function (f) { return !f.hidden; });
+      var hidden = page.forms.filter(function (f) { return f.hidden; });
+
+      var html = '<div class="field-list">';
+      if (visible.length) {
+        visible.forEach(function (f) {
+          html += fieldItemHtml(f, false);
+        });
+      }
+      if (hidden.length) {
+        html += '<div class="inspect__divider">以下在隐藏区域（弹窗/抽屉）</div>';
+        hidden.forEach(function (f) {
+          html += fieldItemHtml(f, true);
+        });
+      }
+      html += '</div>';
+      fieldBox.innerHTML = html;
+    }
+
+    // —— 表格 ——
+    var tableBox = $('inspectTables');
+    if (!page.tables || !page.tables.length) {
+      tableBox.innerHTML = '<div class="table-empty">没有提取到表格</div>';
+    } else {
+      var thtml = '';
+      page.tables.forEach(function (t, i) {
+        var title = '表格 ' + (i + 1) + '：' + t.headers.length + ' 列 / ' + t.rowCount + ' 行' +
+          (t.hidden ? ' <span class="field-item__badge">隐藏</span>' : '');
+        thtml += '<div style="font-size:10.5px;color:var(--td-text-color-secondary);margin:6px 0 4px">' + title + '</div>';
+
+        if (!t.headers.length && !t.sampleRows.length) {
+          thtml += '<div class="table-empty">空表格</div>';
+          return;
+        }
+
+        thtml += '<div class="table-preview"><table><thead><tr>';
+        t.headers.forEach(function (h) { thtml += '<th>' + esc(h) + '</th>'; });
+        thtml += '</tr></thead><tbody>';
+        t.sampleRows.forEach(function (r) {
+          thtml += '<tr>';
+          r.forEach(function (c) { thtml += '<td>' + esc(c || '') + '</td>'; });
+          thtml += '</tr>';
+        });
+        if (!t.sampleRows.length) {
+          thtml += '<tr><td colspan="' + (t.headers.length || 1) +
+            '" style="text-align:center;color:#bbb">没有数据行</td></tr>';
+        }
+        thtml += '</tbody></table></div>';
+      });
+      tableBox.innerHTML = thtml;
+    }
+
+    // —— HTML ——
+    $('inspectHtmlText').textContent = page.html || '（无 HTML）';
+
+    // —— 统计 ——
+    var stats = [];
+    stats.push('字段 ' + (page.forms ? page.forms.length : 0) + ' 个');
+    stats.push('表格 ' + (page.tables ? page.tables.length : 0) + ' 个');
+    if (page.nav && page.nav.length) stats.push('导航 ' + page.nav.length + ' 项');
+    if (page.actions && page.actions.length) stats.push('按钮 ' + page.actions.length + ' 个');
+    if (page.iframes && page.iframes.length) {
+      var blocked = page.iframes.filter(function (f) { return !f.accessible; }).length;
+      stats.push('iframe ' + page.iframes.length + ' 个' + (blocked ? '（' + blocked + ' 个读不到）' : ''));
+    }
+    stats.push('HTML ' + Math.round((page.html || '').length / 1024) + 'KB');
+
+    // 检测可疑情况 —— 帮用户判断「是不是提取漏了」
+    var warnings = [];
+    if (!page.forms.length && !page.tables.length) {
+      warnings.push('⚠️ 什么都没提取到，页面可能主体在 iframe 里，或者需要先刷新页面');
+    }
+    if (page.iframes && page.iframes.length) {
+      var blocked = page.iframes.filter(function (f) { return !f.accessible; }).length;
+      if (blocked > 0) {
+        warnings.push('⚠️ ' + blocked + ' 个 iframe 读不到（跨域），里面的内容未提取');
+      }
+    }
+    if (page.primary && page.primary.primary === 'empty-table') {
+      warnings.push('⚠️ 只找到空表格，没有可参考的数据');
+    }
+
+    if (warnings.length) {
+      stats.push('');
+      warnings.forEach(function (w) { stats.push(w); });
+      $('inspectStat').style.color = 'var(--td-warning-color)';
+      $('inspectStat').style.whiteSpace = 'pre-line';
+    } else {
+      $('inspectStat').style.color = '';
+      $('inspectStat').style.whiteSpace = '';
+    }
+
+    $('inspectStat').textContent = stats.join(' · ');
+
+    // —— 页面卡片上的概要也更新 ——
+    var typeName = {
+      'table-list': '数据表格页',
+      'form': '表单页',
+      'list': '列表页',
+      'dashboard': '数据看板'
+    }[page.pageType] || page.pageType;
+
+    var primaryLabel = '';
+    if (page.primary) {
+      primaryLabel = {
+        'form': '表单页',
+        'form-with-subtables': '表单页+子表',
+        'table-list': '列表页',
+        'empty-table': '空表格'
+      }[page.primary.primary] || '';
+    }
+
+    var parts = [];
+    if (primaryLabel) parts.push('主体：' + primaryLabel);
+    else parts.push(typeName);
+    if (page.tables && page.tables.length) parts.push(page.tables.length + ' 个表格');
+    if (page.forms && page.forms.length) parts.push(page.forms.length + ' 个字段');
+    $('pageMeta').textContent = parts.join(' · ');
+  }
+
+  function fieldItemHtml(f, hidden) {
+    var html = '<div class="field-item' + (hidden ? ' field-item--hidden' : '') + '">';
+    html += '<span class="field-item__name">' + esc(f.label) + '</span>';
+    if (f.required) html += '<span class="field-item__badge">必填</span>';
+    html += '<span class="field-item__type">' + esc(f.type) + '</span>';
+    html += '</div>';
+    return html;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /**
+   * 展开/收起明细
+   */
+  function toggleInspect() {
+    var card = $('pageInfo');
+    var box = $('inspect');
+    var open = box.hidden;
+    box.hidden = !open;
+    card.classList.toggle('page-card--open', open);
+  }
+
+  /* ==========================================================================
      事件绑定
      ========================================================================== */
 
   function bindEvents() {
+    // 点页面卡片展开/收起识别结果
+    $('pageCardRow').addEventListener('click', function (e) {
+      // 别让内部按钮触发两次
+      if (e.target.closest('.inspect')) return;
+      toggleInspect();
+    });
+
+    // 明细 tab 切换
+    document.querySelectorAll('.inspect__tab').forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        var name = this.getAttribute('data-inspect');
+        document.querySelectorAll('.inspect__tab').forEach(function (t) {
+          t.classList.toggle('inspect__tab--active', t === this);
+        }, this);
+        $('inspectSummary').hidden = name !== 'summary';
+        $('inspectFields').hidden = name !== 'fields';
+        $('inspectTables').hidden = name !== 'tables';
+        $('inspectHtml').hidden = name !== 'html';
+      });
+    });
+
+    // 复制摘要
+    $('inspectCopy').addEventListener('click', async function () {
+      var text = (state.page && state.page.summary) || '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        var span = this.querySelector('span:last-child');
+        var old = span.textContent;
+        span.textContent = '已复制';
+        setTimeout(function () { span.textContent = old; }, 1500);
+      } catch (e) {
+        showError('复制失败：' + e.message);
+      }
+    });
+
     // 设置面板切换
     $('btnSettings').addEventListener('click', function () {
       var p = $('settingsPanel');
