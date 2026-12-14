@@ -28,6 +28,10 @@
   async function init() {
     $('kitVersion').textContent = 'v' + CURRENT_VERSION;
 
+    // 图标先加载，避免界面先出现再跳变
+    await KitIcons.ensureLoaded();
+    KitIcons.hydrate();
+
     await loadSettings();
     await checkKit();
     await readCurrentPage();
@@ -63,10 +67,14 @@
   }
 
   async function readCurrentPage() {
+    var card = $('pageInfo');
+    card.classList.add('page-card--loading');
+
     try {
       var tabs = await chrome.tabs.query({ active: true, currentWindow: true });
       if (!tabs.length) {
         $('pageTitle').textContent = '没有活动标签页';
+        card.classList.remove('page-card--loading');
         return;
       }
       var tab = tabs[0];
@@ -98,10 +106,12 @@
           $('pageMeta').textContent = parts.join(' · ');
         }
       } catch (e) {
-        $('pageMeta').textContent = tab.url + ' （无法读取页面结构，刷新页面后重试）';
+        $('pageMeta').textContent = tab.url + '（无法读取结构，刷新页面后重试）';
       }
     } catch (e) {
       $('pageTitle').textContent = '读取失败：' + e.message;
+    } finally {
+      card.classList.remove('page-card--loading');
     }
   }
 
@@ -111,9 +121,12 @@
 
   async function checkUpdate(manual) {
     var btn = $('btnCheckUpdate');
+    var btnText = $('btnCheckUpdateText');
+
     if (manual) {
       btn.disabled = true;
-      btn.textContent = '检查中…';
+      btn.classList.add('app-footer__check--loading');
+      btnText.textContent = '检查中…';
     }
 
     try {
@@ -129,9 +142,16 @@
       }
 
       if (r.hasUpdate) {
-        showUpdateBar('新版本 v' + r.latest + '（当前 v' + CURRENT_VERSION + '）', r.url, false);
+        showUpdateBar('新版本 v' + r.latest + ' 可用（当前 v' + CURRENT_VERSION + '）', r.url, false);
       } else if (manual) {
         showUpdateBar('已是最新版本 v' + CURRENT_VERSION, r.url, true);
+        // 3 秒后自动收起提示
+        setTimeout(function () {
+          var bar = $('updateBar');
+          if (bar && !bar.hidden && bar.querySelector('.t-tag__text').textContent === '提示') {
+            bar.hidden = true;
+          }
+        }, 3000);
       }
     } catch (e) {
       if (manual) {
@@ -140,7 +160,8 @@
     } finally {
       if (manual) {
         btn.disabled = false;
-        btn.textContent = '检查更新';
+        btn.classList.remove('app-footer__check--loading');
+        btnText.textContent = '检查更新';
       }
     }
   }
@@ -162,12 +183,16 @@
     if (url) {
       $('updateLink').href = url;
       $('updateLink').hidden = false;
-      $('updateLink').textContent = isInfo ? '查看仓库' : '去下载';
+      $('updateLinkText').textContent = isInfo ? '查看仓库' : '去下载';
     } else {
       $('updateLink').hidden = true;
     }
 
     bar.hidden = false;
+    // 重播入场动画
+    bar.style.animation = 'none';
+    void bar.offsetWidth;
+    bar.style.animation = '';
   }
 
   /* ==========================================================================
@@ -349,7 +374,7 @@
 
     state.generating = true;
     $('btnGenerate').disabled = true;
-    $('btnGenerate').querySelector('.t-button__content').textContent = '生成中…';
+    $('btnGenerateText').textContent = '生成中…';
     $('progress').hidden = false;
     $('progressFill').style.width = '10%';
     $('progressText').textContent = '正在提取页面结构…';
@@ -383,7 +408,7 @@
     } finally {
       state.generating = false;
       $('btnGenerate').disabled = false;
-      $('btnGenerate').querySelector('.t-button__content').textContent = '生成移动端页面';
+      $('btnGenerateText').textContent = '生成移动端页面';
       setTimeout(function () { $('progress').hidden = true; }, 800);
     }
   }
@@ -488,7 +513,7 @@
     try {
       await navigator.clipboard.writeText(text);
       var btn = $('btnCopy');
-      var span = btn.querySelector('.t-button__content');
+      var span = $('btnCopyText');
       var old = span.textContent;
       span.textContent = '已复制';
       setTimeout(function () { span.textContent = old; }, 1500);
@@ -509,7 +534,7 @@
 
   async function downloadKitPack(includePage) {
     var btn = includePage ? $('btnDownloadTask') : $('btnDownloadKit');
-    var span = btn.querySelector('.t-button__content');
+    var span = btn.querySelector('.t-button__content span:last-child');
     var oldText = span.textContent;
 
     btn.disabled = true;

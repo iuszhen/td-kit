@@ -17,8 +17,8 @@
       <span class="t-navbar__center-title">移动端转换器</span>
     </div>
     <div class="t-navbar__right">
-      <button class="t-navbar__icon-btn" id="btnSettings" title="设置" aria-label="设置">
-        <svg viewBox="0 0 24 24" fill="currentColor" class="ico"><path d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zm0 5.5a2 2 0 110-4 2 2 0 010 4z"/><path d="M19.4 13a7.6 7.6 0 000-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 00-1.7-1L15 3.4h-4l-.3 2.6c-.6.2-1.2.6-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 000 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.3 2.6h4l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6z"/></svg>
+      <button class="t-navbar__icon-btn" id="btnSettings" title="API 设置" aria-label="API 设置">
+        <span data-icon="setting" data-size="20"></span>
       </button>
     </div>
   </div>
@@ -26,19 +26,22 @@
 
 <!-- ============ 新版本提示条 ============ -->
 <div class="update-bar" id="updateBar" hidden>
-  <span class="t-tag t-tag--light t-tag--warning t-tag--round">
-    <span class="t-tag__text">有新版本</span>
-  </span>
+  <span class="update-bar__icon"><span data-icon="arrow-up" data-size="14"></span></span>
   <span class="update-bar__text" id="updateText"></span>
-  <a class="update-bar__link" id="updateLink" target="_blank" rel="noopener">查看</a>
-  <button class="update-bar__close" id="updateClose" aria-label="关闭">×</button>
+  <a class="update-bar__link" id="updateLink" target="_blank" rel="noopener">
+    <span id="updateLinkText">去下载</span>
+    <span data-icon="link" data-size="12"></span>
+  </a>
+  <button class="update-bar__close" id="updateClose" aria-label="关闭">
+    <span data-icon="close" data-size="14"></span>
+  </button>
 </div>
 
 <!-- ============ 设置面板 ============ -->
 <section class="settings" id="settingsPanel" hidden>
   <div class="panel-head">
     <span class="panel-head__title">API 设置</span>
-    <span class="panel-head__hint">只存本地，不上传</span>
+    <span class="panel-head__hint">只存本地</span>
   </div>
 
   <label class="t-input">
@@ -74,10 +77,16 @@
 
   <div class="t-button-group">
     <button class="t-button t-button--outline t-button--size-medium" id="btnTestApi">
-      <span class="t-button__content">测试连接</span>
+      <span class="t-button__content">
+        <span data-icon="link" data-size="16"></span>
+        <span>测试连接</span>
+      </span>
     </button>
     <button class="t-button t-button--primary t-button--size-medium btn-grow" id="btnSave">
-      <span class="t-button__content">保存</span>
+      <span class="t-button__content">
+        <span data-icon="check" data-size="16"></span>
+        <span>保存</span>
+      </span>
     </button>
   </div>
   <div class="status" id="settingsStatus"></div>
@@ -88,48 +97,70 @@
 
   <!-- 页面信息 -->
   <section class="page-card" id="pageInfo">
-    <div class="page-card__title" id="pageTitle">正在读取页面…</div>
-    <div class="page-card__meta" id="pageMeta"></div>
+    <div class="page-card__row">
+      <span class="page-card__icon"><span data-icon="desktop" data-size="16"></span></span>
+      <div class="page-card__body">
+        <div class="page-card__title" id="pageTitle">正在读取页面…</div>
+        <div class="page-card__meta" id="pageMeta"></div>
+      </div>
+      <span class="page-card__arrow"><span data-icon="chevron-right" data-size="16"></span></span>
+    </div>
   </section>
 
   <!-- 选项 -->
   <section class="t-cell-group">
     <div class="t-cell">
-      <div class="t-cell__title"><span class="t-cell__title-text">模式</span></div>
+      <div class="t-cell__title">
+        <span class="t-cell__left-icon"><span data-icon="template" data-size="18"></span></span>
+        <span class="t-cell__title-text">模式</span>
+      </div>
       <div class="t-cell__note">
         <select class="inline-select" id="mode">
           <option value="pc-to-mobile">PC 页面转移动端</option>
           <option value="blank">从零做页面</option>
         </select>
+        <span class="t-cell__caret"><span data-icon="chevron-down" data-size="14"></span></span>
       </div>
     </div>
 
     <div class="t-cell t-cell--stack">
-      <div class="t-cell__title"><span class="t-cell__title-text">产出</span></div>
+      <div class="t-cell__title">
+        <span class="t-cell__left-icon"><span data-icon="view-list" data-size="18"></span></span>
+        <span class="t-cell__title-text">产出</span>
+      </div>
       <div class="t-tag-row">
         <span class="t-tag t-tag--light t-tag--default t-tag--round t-tag--checked" data-out="html">
+          <span class="t-tag__icon"><span data-icon="code" data-size="13"></span></span>
           <span class="t-tag__text">HTML 原型</span>
         </span>
         <span class="t-tag t-tag--light t-tag--default t-tag--round" data-out="vue">
+          <span class="t-tag__icon"><span data-icon="template" data-size="13"></span></span>
           <span class="t-tag__text">Vue 代码</span>
         </span>
         <span class="t-tag t-tag--light t-tag--default t-tag--round t-tag--checked" data-out="uirequest">
+          <span class="t-tag__icon"><span data-icon="filter" data-size="13"></span></span>
           <span class="t-tag__text">缺口清单</span>
         </span>
       </div>
     </div>
 
     <div class="t-cell t-cell--stack">
-      <div class="t-cell__title"><span class="t-cell__title-text">视觉参考</span></div>
+      <div class="t-cell__title">
+        <span class="t-cell__left-icon"><span data-icon="image" data-size="18"></span></span>
+        <span class="t-cell__title-text">视觉参考</span>
+      </div>
       <div class="t-tag-row">
         <span class="t-tag t-tag--light t-tag--default t-tag--round" id="tagScreenshot">
+          <span class="t-tag__icon"><span data-icon="scan" data-size="13"></span></span>
           <span class="t-tag__text">截取当前页面</span>
         </span>
         <span class="t-tag t-tag--light t-tag--default t-tag--round" id="tagManualShot">
+          <span class="t-tag__icon"><span data-icon="cloud-download" data-size="13"></span></span>
           <span class="t-tag__text">上传截图</span>
         </span>
       </div>
       <div class="shot-info" id="shotInfo" hidden>
+        <span class="shot-info__icon"><span data-icon="image" data-size="14"></span></span>
         <span class="shot-info__name" id="shotName"></span>
         <button class="shot-info__clear" id="shotClear">清除</button>
       </div>
@@ -137,7 +168,10 @@
     </div>
 
     <div class="t-cell t-cell--stack">
-      <div class="t-cell__title"><span class="t-cell__title-text">额外要求</span></div>
+      <div class="t-cell__title">
+        <span class="t-cell__left-icon"><span data-icon="file" data-size="18"></span></span>
+        <span class="t-cell__title-text">额外要求</span>
+      </div>
       <textarea class="t-textarea__wrapper" id="requirement" rows="2"
         placeholder="例如：金额要醒目，列表要能筛选"></textarea>
     </div>
@@ -146,14 +180,20 @@
   <!-- 主按钮 -->
   <div class="action-bar">
     <button class="t-button t-button--primary t-button--size-large t-button--block" id="btnGenerate">
-      <span class="t-button__content">生成移动端页面</span>
+      <span class="t-button__content">
+        <span data-icon="download" data-size="18"></span>
+        <span id="btnGenerateText">生成移动端页面</span>
+      </span>
     </button>
   </div>
 
   <!-- 进度 -->
   <div class="progress" id="progress" hidden>
     <div class="progress__track"><div class="progress__fill" id="progressFill"></div></div>
-    <div class="progress__text" id="progressText">准备中…</div>
+    <div class="progress__text">
+      <span class="progress__spin"><span data-icon="loading" data-size="12"></span></span>
+      <span id="progressText">准备中…</span>
+    </div>
   </div>
 
   <!-- 错误 -->
@@ -162,10 +202,18 @@
   <!-- 结果 -->
   <section class="result" id="result" hidden>
     <div class="t-tabs">
-      <div class="t-tabs__item t-tabs__item--active" data-tab="preview">预览</div>
-      <div class="t-tabs__item" data-tab="code">HTML</div>
-      <div class="t-tabs__item" data-tab="vue" id="tabVue" hidden>Vue</div>
-      <div class="t-tabs__item" data-tab="uirequest">缺口</div>
+      <div class="t-tabs__item t-tabs__item--active" data-tab="preview">
+        <span data-icon="image" data-size="14"></span><span>预览</span>
+      </div>
+      <div class="t-tabs__item" data-tab="code">
+        <span data-icon="code" data-size="14"></span><span>HTML</span>
+      </div>
+      <div class="t-tabs__item" data-tab="vue" id="tabVue" hidden>
+        <span data-icon="template" data-size="14"></span><span>Vue</span>
+      </div>
+      <div class="t-tabs__item" data-tab="uirequest">
+        <span data-icon="filter" data-size="14"></span><span>缺口</span>
+      </div>
     </div>
 
     <div class="result__body">
@@ -184,17 +232,25 @@
     </div>
 
     <div class="result__actions">
-      <button class="t-button t-button--outline t-button--size-medium" id="btnDownload">
-        <span class="t-button__content">HTML</span>
+      <button class="t-button t-button--outline t-button--size-medium" id="btnDownload" title="下载 HTML">
+        <span class="t-button__content">
+          <span data-icon="download" data-size="15"></span><span>HTML</span>
+        </span>
       </button>
-      <button class="t-button t-button--outline t-button--size-medium" id="btnDownloadVue" hidden>
-        <span class="t-button__content">.vue</span>
+      <button class="t-button t-button--outline t-button--size-medium" id="btnDownloadVue" hidden title="下载 .vue">
+        <span class="t-button__content">
+          <span data-icon="download" data-size="15"></span><span>.vue</span>
+        </span>
       </button>
-      <button class="t-button t-button--outline t-button--size-medium" id="btnCopy">
-        <span class="t-button__content">复制</span>
+      <button class="t-button t-button--outline t-button--size-medium" id="btnCopy" title="复制当前标签内容">
+        <span class="t-button__content">
+          <span data-icon="copy" data-size="15"></span><span id="btnCopyText">复制</span>
+        </span>
       </button>
-      <button class="t-button t-button--outline t-button--size-medium" id="btnOpenTab">
-        <span class="t-button__content">新窗口</span>
+      <button class="t-button t-button--outline t-button--size-medium" id="btnOpenTab" title="在新标签页打开">
+        <span class="t-button__content">
+          <span data-icon="link" data-size="15"></span><span>新窗口</span>
+        </span>
       </button>
     </div>
 
@@ -209,10 +265,16 @@
       下载 kit 包，自己丢给 Claude / ChatGPT 等 AI 跑，插件不介入。
     </div>
     <button class="t-button t-button--outline t-button--size-medium t-button--block" id="btnDownloadKit">
-      <span class="t-button__content">下载 kit 包（只含规范）</span>
+      <span class="t-button__content">
+        <span data-icon="file-zip" data-size="16"></span>
+        <span>下载 kit 包（只含规范）</span>
+      </span>
     </button>
     <button class="t-button t-button--outline t-button--size-medium t-button--block offline-card__btn2" id="btnDownloadTask">
-      <span class="t-button__content">下载任务包（规范 + 当前页面）</span>
+      <span class="t-button__content">
+        <span data-icon="cloud-download" data-size="16"></span>
+        <span>下载任务包（规范 + 当前页面）</span>
+      </span>
     </button>
     <div class="offline-card__hint" id="kitPackHint"></div>
   </section>
@@ -223,13 +285,17 @@
   <span class="app-footer__kit" id="kitStatus">读取 kit…</span>
   <span class="app-footer__ver">
     <span id="kitVersion">v0.2.0</span>
-    <button class="app-footer__check" id="btnCheckUpdate">检查更新</button>
+    <button class="app-footer__check" id="btnCheckUpdate">
+      <span data-icon="refresh" data-size="11"></span>
+      <span id="btnCheckUpdateText">检查更新</span>
+    </button>
   </span>
 </footer>
 
 <script src="contract/prompt-builder.js"></script>
 <script src="zip.js"></script>
 <script src="update.js"></script>
+<script src="icons.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>

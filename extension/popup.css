@@ -85,6 +85,59 @@ body::-webkit-scrollbar-thumb {
 
 .ico { display: block; width: 20px; height: 20px; }
 
+/* 图标槽位 */
+.icon-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+.icon-slot svg { display: block; }
+
+/* ==========================================================================
+   动效
+   ========================================================================== */
+
+/* 统一缓动 */
+:root {
+  --ease-out: cubic-bezier(.22, .61, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --dur-fast: .15s;
+  --dur-base: .22s;
+}
+
+/* 入场：淡入 + 轻微上移 */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: .45; }
+}
+@keyframes tickPop {
+  0%   { transform: scale(.5); opacity: 0; }
+  60%  { transform: scale(1.15); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* 尊重系统「减少动效」设置 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
 /* ==========================================================================
    TDesign NavBar
    ========================================================================== */
@@ -143,10 +196,22 @@ body::-webkit-scrollbar-thumb {
   background: none;
   color: var(--td-text-color-secondary);
   cursor: pointer;
-  transition: background .15s;
+  transition: background var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
 }
-.t-navbar__icon-btn:hover { background: var(--td-bg-color-container-hover); }
-.t-navbar__icon-btn:active { background: var(--td-bg-color-container-active); }
+.t-navbar__icon-btn:hover {
+  background: var(--td-bg-color-container-hover);
+  color: var(--td-text-color-primary);
+}
+.t-navbar__icon-btn:active {
+  background: var(--td-bg-color-container-active);
+  transform: scale(.92);
+}
+.t-navbar__icon-btn .ico {
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+.t-navbar__icon-btn:hover .ico { transform: rotate(45deg); }
 
 /* ==========================================================================
    新版本提示条
@@ -158,6 +223,12 @@ body::-webkit-scrollbar-thumb {
   padding: 8px 12px;
   background: var(--td-warning-color-light);
   border-bottom: 1px solid var(--td-component-stroke);
+  animation: fadeSlideIn var(--dur-base) var(--ease-out);
+}
+.update-bar__icon {
+  display: flex;
+  color: var(--td-warning-color);
+  animation: tickPop .35s var(--ease-spring);
 }
 .update-bar__text {
   flex: 1;
@@ -169,24 +240,37 @@ body::-webkit-scrollbar-thumb {
   white-space: nowrap;
 }
 .update-bar__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font-size: var(--td-font-size-body-small);
   color: var(--td-brand-color);
   text-decoration: none;
   flex-shrink: 0;
+  transition: opacity var(--dur-fast);
 }
-.update-bar__link:hover { text-decoration: underline; }
+.update-bar__link:hover { opacity: .75; }
+.update-bar__link .ico { transition: transform var(--dur-fast) var(--ease-out); }
+.update-bar__link:hover .ico { transform: translate(1px, -1px); }
 .update-bar__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
   border: none;
   background: none;
-  font-size: 16px;
-  line-height: 1;
   color: var(--td-warning-color);
   cursor: pointer;
-  padding: 0 2px;
+  border-radius: var(--td-radius-small);
+  opacity: .55;
+  transition: opacity var(--dur-fast), background var(--dur-fast);
   flex-shrink: 0;
-  opacity: .6;
 }
-.update-bar__close:hover { opacity: 1; }
+.update-bar__close:hover {
+  opacity: 1;
+  background: rgba(227, 115, 24, .12);
+}
 
 /* ==========================================================================
    TDesign Tag
@@ -194,6 +278,7 @@ body::-webkit-scrollbar-thumb {
 .t-tag {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   height: 26px;
   padding: 0 9px;
   border: 1px solid transparent;
@@ -202,7 +287,10 @@ body::-webkit-scrollbar-thumb {
   line-height: 24px;
   white-space: nowrap;
   cursor: pointer;
-  transition: all .15s;
+  transition: background var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
   flex-shrink: 0;
   user-select: none;
 }
@@ -221,7 +309,27 @@ body::-webkit-scrollbar-thumb {
   border-color: var(--td-brand-color);
 }
 .t-tag:hover:not(.t-tag--checked) { background: var(--td-bg-color-container-active); }
+.t-tag:active { transform: scale(.96); }
 .t-tag__text { display: inline-block; }
+
+/* Tag 内的图标 */
+.t-tag__icon {
+  display: inline-flex;
+  align-items: center;
+  opacity: .7;
+  transition: opacity var(--dur-fast);
+}
+.t-tag--checked .t-tag__icon { opacity: 1; }
+
+/* 勾选时图标弹一下 */
+@keyframes iconPop {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+.t-tag--checked .t-tag__icon .ico {
+  animation: iconPop var(--dur-base) var(--ease-spring);
+}
 
 .t-tag-row {
   display: flex;
@@ -263,8 +371,17 @@ body::-webkit-scrollbar-thumb {
   padding-bottom: 14px;
 }
 .t-cell__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex: 1;
   min-width: 0;
+}
+.t-cell__left-icon {
+  display: flex;
+  align-items: center;
+  color: var(--td-text-color-secondary);
+  flex-shrink: 0;
 }
 .t-cell__title-text {
   display: block;
@@ -275,8 +392,15 @@ body::-webkit-scrollbar-thumb {
 .t-cell__note {
   display: flex;
   align-items: center;
+  gap: 2px;
   flex-shrink: 0;
 }
+.t-cell__caret {
+  display: flex;
+  color: var(--td-text-color-placeholder);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.t-cell:hover .t-cell__caret { transform: translateY(1px); }
 
 .inline-select {
   border: none;
@@ -388,7 +512,11 @@ body::-webkit-scrollbar-thumb {
   font-family: var(--td-font-family);
   font-weight: var(--td-font-weight-regular);
   cursor: pointer;
-  transition: all .15s;
+  transition: background var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out),
+              box-shadow var(--dur-fast) var(--ease-out);
   white-space: nowrap;
   user-select: none;
 }
@@ -411,21 +539,42 @@ body::-webkit-scrollbar-thumb {
 .t-button--primary:hover:not(:disabled) {
   background: var(--td-brand-color-hover);
   border-color: var(--td-brand-color-hover);
+  box-shadow: 0 2px 8px rgba(0, 82, 217, .22);
 }
 .t-button--outline {
   background: var(--td-bg-color-container);
   color: var(--td-text-color-primary);
   border-color: var(--td-component-border);
 }
-.t-button--outline:hover:not(:disabled) { background: var(--td-bg-color-container-hover); }
-.t-button:active:not(:disabled) { transform: scale(.985); }
+.t-button--outline:hover:not(:disabled) {
+  background: var(--td-bg-color-container-hover);
+  border-color: var(--td-brand-color);
+  color: var(--td-brand-color);
+}
+.t-button:active:not(:disabled) { transform: scale(.98); }
+.t-button:focus-visible {
+  outline: 2px solid var(--td-brand-color);
+  outline-offset: 1px;
+}
 .t-button:disabled {
   background: var(--td-brand-color-disabled);
   border-color: var(--td-brand-color-disabled);
   color: var(--td-text-color-anti);
   cursor: not-allowed;
 }
-.t-button__content { display: inline-flex; align-items: center; gap: 4px; }
+.t-button__content { display: inline-flex; align-items: center; gap: 6px; }
+
+/* 按钮里的图标：hover 时轻微位移，暗示方向 */
+.t-button__content .ico { transition: transform var(--dur-base) var(--ease-out); }
+#btnDownload:hover .ico,
+#btnDownloadVue:hover .ico { transform: translateY(1.5px); }
+#btnOpenTab:hover .ico { transform: translate(1px, -1px); }
+#btnDownloadKit:hover .ico,
+#btnDownloadTask:hover .ico { transform: translateY(1.5px); }
+#btnGenerate .ico { transition: transform var(--dur-base) var(--ease-spring); }
+#btnGenerate:hover:not(:disabled) .ico { transform: translateY(2px); }
+#btnGenerate:disabled .ico { display: none; }
+
 .btn-grow { flex: 1; }
 
 .t-button-group {
@@ -449,17 +598,25 @@ body::-webkit-scrollbar-thumb {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   font-size: var(--td-font-size-body-medium);
   color: var(--td-text-color-secondary);
   cursor: pointer;
   position: relative;
-  transition: color .15s;
+  transition: color var(--dur-fast) var(--ease-out),
+              background var(--dur-fast) var(--ease-out);
 }
-.t-tabs__item:hover { color: var(--td-text-color-primary); }
+.t-tabs__item .ico { opacity: .6; transition: opacity var(--dur-fast); }
+.t-tabs__item:hover {
+  color: var(--td-text-color-primary);
+  background: var(--td-bg-color-container-hover);
+}
+.t-tabs__item:hover .ico { opacity: .8; }
 .t-tabs__item--active {
   color: var(--td-brand-color);
   font-weight: var(--td-font-weight-semibold);
 }
+.t-tabs__item--active .ico { opacity: 1; }
 .t-tabs__item--active::after {
   content: '';
   position: absolute;
@@ -469,7 +626,15 @@ body::-webkit-scrollbar-thumb {
   height: 2px;
   background: var(--td-brand-color);
   border-radius: var(--td-radius-small);
+  animation: barSlideIn var(--dur-base) var(--ease-out);
 }
+@keyframes barSlideIn {
+  from { transform: scaleX(0); opacity: 0; }
+  to   { transform: scaleX(1); opacity: 1; }
+}
+
+/* 面板切换：淡入 */
+.result__pane { animation: fadeIn var(--dur-fast) var(--ease-out); }
 
 /* ==========================================================================
    页面信息卡
@@ -478,6 +643,27 @@ body::-webkit-scrollbar-thumb {
   padding: 12px;
   margin-top: 8px;
   background: var(--td-bg-color-container);
+  animation: fadeSlideIn var(--dur-base) var(--ease-out);
+}
+.page-card__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.page-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--td-radius-medium);
+  background: var(--td-brand-color-light);
+  color: var(--td-brand-color);
+  flex-shrink: 0;
+}
+.page-card__body {
+  flex: 1;
+  min-width: 0;
 }
 .page-card__title {
   font-size: var(--td-font-size-body-medium);
@@ -487,13 +673,23 @@ body::-webkit-scrollbar-thumb {
   white-space: nowrap;
 }
 .page-card__meta {
-  margin-top: 4px;
+  margin-top: 2px;
   font-size: var(--td-font-size-body-small);
   line-height: var(--td-line-height-body-small);
   color: var(--td-text-color-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.page-card__arrow {
+  display: flex;
+  color: var(--td-text-color-placeholder);
+  flex-shrink: 0;
+}
+
+/* 读取中：脉冲 */
+.page-card--loading .page-card__icon {
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 /* ==========================================================================
@@ -533,11 +729,17 @@ body::-webkit-scrollbar-thumb {
 .shot-info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-top: 8px;
   padding: 6px 10px;
   background: var(--td-brand-color-light);
   border-radius: var(--td-radius-medium);
+  animation: fadeSlideIn var(--dur-fast) var(--ease-out);
+}
+.shot-info__icon {
+  display: flex;
+  color: var(--td-brand-color);
+  flex-shrink: 0;
 }
 .shot-info__name {
   flex: 1;
@@ -555,6 +757,7 @@ body::-webkit-scrollbar-thumb {
   cursor: pointer;
   padding: 0;
   opacity: .7;
+  transition: opacity var(--dur-fast);
 }
 .shot-info__clear:hover { opacity: 1; text-decoration: underline; }
 
@@ -569,6 +772,7 @@ body::-webkit-scrollbar-thumb {
 .progress {
   padding: 0 12px 12px;
   background: var(--td-bg-color-container);
+  animation: fadeSlideIn var(--dur-base) var(--ease-out);
 }
 .progress__track {
   height: 3px;
@@ -579,17 +783,41 @@ body::-webkit-scrollbar-thumb {
 .progress__fill {
   height: 100%;
   width: 10%;
-  background: var(--td-brand-color);
+  background: linear-gradient(90deg, var(--td-brand-color), var(--td-brand-color-hover));
   border-radius: var(--td-radius-round);
-  transition: width .4s ease;
+  transition: width .45s var(--ease-out);
+  position: relative;
+  overflow: hidden;
+}
+/* 流光效果 */
+.progress__fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
 }
 .progress__text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   margin-top: 6px;
   font-size: var(--td-font-size-body-small);
   color: var(--td-text-color-secondary);
   text-align: center;
 }
+.progress__spin {
+  display: inline-flex;
+  color: var(--td-brand-color);
+  animation: spin 1s linear infinite;
+}
 
+/* 错误提示 */
 .alert {
   margin: 8px 12px;
   padding: 10px;
@@ -598,6 +826,7 @@ body::-webkit-scrollbar-thumb {
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
+  animation: fadeSlideIn var(--dur-base) var(--ease-out);
 }
 .alert--error {
   background: var(--td-error-color-light);
@@ -610,6 +839,7 @@ body::-webkit-scrollbar-thumb {
 .result {
   margin-top: 8px;
   background: var(--td-bg-color-container);
+  animation: fadeSlideIn var(--dur-base) var(--ease-out);
 }
 .result__body { position: relative; }
 .preview-frame {
@@ -734,16 +964,25 @@ body::-webkit-scrollbar-thumb {
   flex-shrink: 0;
 }
 .app-footer__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   border: none;
   background: none;
   font-size: 11px;
   color: var(--td-brand-color);
   cursor: pointer;
-  padding: 0;
+  padding: 2px 4px;
+  border-radius: var(--td-radius-small);
+  transition: background var(--dur-fast), opacity var(--dur-fast);
 }
-.app-footer__check:hover { text-decoration: underline; }
+.app-footer__check:hover { background: var(--td-brand-color-light); }
 .app-footer__check:disabled {
   color: var(--td-text-color-disabled);
   cursor: default;
-  text-decoration: none;
+  background: none;
+}
+/* 检查中：图标转圈 */
+.app-footer__check--loading .ico {
+  animation: spin 1s linear infinite;
 }

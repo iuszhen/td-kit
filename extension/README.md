@@ -162,7 +162,9 @@ node check.js 你的页面.html
 
 ## 界面
 
-popup 本身也用 kit 的设计变量和组件类名做的：
+popup 用 kit 的设计变量和组件类名做的，图标全部来自 `kit/03-components/icons/official-paths.json`。
+
+### 组件类名
 
 | 元素 | 用的 TDesign 类名 |
 |---|---|
@@ -173,6 +175,39 @@ popup 本身也用 kit 的设计变量和组件类名做的：
 | 按钮 | `t-button--primary` / `--outline` / `--size-medium` / `__content` |
 | 结果切换 | `t-tabs__item` / `--active` |
 | 多行输入 | `t-textarea__wrapper` |
+
+### 图标
+
+21 个图标，全部来自官方图标包，用 `data-icon` 属性声明：
+
+```html
+<span data-icon="setting" data-size="20"></span>
+```
+
+`icons.js` 在初始化时扫描并填充 SVG。**缺图标时渲染虚线圆圈占位，不会自己画一个假的。**
+
+已用：`setting` `arrow-up` `link` `close` `check` `desktop` `chevron-right`
+`chevron-down` `template` `view-list` `code` `filter` `image` `scan`
+`cloud-download` `file` `download` `loading` `copy` `file-zip` `refresh`
+
+### 动效
+
+| 场景 | 效果 |
+|---|---|
+| 区块入场 | 淡入 + 上移 6px |
+| 点击标签 | 缩放 0.96 + 图标弹跳 |
+| 按钮 hover | 主色加深 + 投影；图标按语义位移（下载↓、外链↗） |
+| 设置图标 hover | 旋转 45° |
+| 新版本提示条 | 弹出 + 箭头弹跳 |
+| 进度条 | 渐变 + 流光扫过 + 旋转图标 |
+| Tab 切换 | 下划线从中间展开 + 面板淡入 |
+| 检查更新 | 图标旋转 |
+| 页面卡片读取中 | 图标脉冲 |
+
+**时长和缓动全部用变量**：`--dur-fast`（150ms）、`--dur-base`（220ms）、
+`--ease-out`、`--ease-spring`。
+
+**尊重系统「减少动效」**：`prefers-reduced-motion: reduce` 时全部动画降到 0.01ms。
 
 配色全部走 `var(--td-*)`，和 kit 的 `02-tokens/tokens.json` 一致。
 

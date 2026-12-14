@@ -37,7 +37,8 @@
         "kit/**/*",
         "contract/*",
         "zip.js",
-        "update.js"
+        "update.js",
+        "icons.js"
       ],
       "matches": ["<all_urls>"]
     }
