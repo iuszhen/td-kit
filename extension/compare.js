@@ -84,6 +84,7 @@
 
   async function capturePage() {
     showSnapshotLoading();
+    state.warnedIssues = false;   // 重新抓取后允许再次提醒
 
     try {
       // 确保 content script 在
@@ -205,14 +206,22 @@
     parts.push('字段 ' + (p.forms ? p.forms.length : 0) + ' 个');
     parts.push('表格 ' + (p.tables ? p.tables.length : 0) + ' 个');
 
-    // 提示空表格
-    var emptyTables = (p.tables || []).filter(function (t) { return t.rowCount === 0; });
-    if (emptyTables.length) {
-      parts.push('⚠️ ' + emptyTables.length + ' 个空表格是子表');
-    }
+    // 提取质量问题优先显示
+    if (p.issues && p.issues.length) {
+      parts.push('⚠️ ' + p.issues[0]);
+      $('footStats').style.color = 'var(--td-error-color)';
+      $('footStats').title = p.issues.join('\n');
+    } else {
+      var emptyTables = (p.tables || []).filter(function (t) { return t.rowCount === 0; });
+      if (emptyTables.length) {
+        parts.push('⚠️ ' + emptyTables.length + ' 个空表格是子表');
+      }
 
-    var blocked = (p.iframes || []).filter(function (f) { return !f.accessible; }).length;
-    if (blocked) parts.push('⚠️ ' + blocked + ' 个 iframe 读不到');
+      var blocked = (p.iframes || []).filter(function (f) { return !f.accessible; }).length;
+      if (blocked) parts.push('⚠️ ' + blocked + ' 个 iframe 读不到');
+
+      $('footStats').style.color = (emptyTables.length || blocked) ? 'var(--td-warning-color)' : '';
+    }
 
     $('footStats').textContent = parts.join(' · ');
   }
@@ -323,6 +332,13 @@
     if (state.generating) return;
     if (!state.tabId) {
       toast('没有可生成的页面', 'error');
+      return;
+    }
+
+    // 有提取质量问题先提醒一次（不阻断，但要让用户知道）
+    if (state.page && state.page.issues && state.page.issues.length && !state.warnedIssues) {
+      state.warnedIssues = true;
+      toast('注意：' + state.page.issues[0] + '\n\n再点一次即可继续生成', 'error');
       return;
     }
 

@@ -25,7 +25,11 @@
 
   const MAX_TABLE_ROWS = 5;      // 表格最多取几行样本
   const MAX_LIST_ITEMS = 3;      // 列表最多取几项
-  const MAX_HTML_LEN = 18000;    // 最终 HTML 上限
+  // 最终 HTML 上限。
+  // 原来 18000，但复杂表单页（30+ 字段、多层 Tab）会撞到，
+  // 一截断 AI 就只能看到前半截表单。放到 40000，
+  // 约合 1 万 tokens，现代模型都吃得下。
+  const MAX_HTML_LEN = 40000;
 
   /**
    * 判断元素是否可见
@@ -367,40 +371,89 @@
     const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'LINK', 'META', 'SVG', 'PATH', 'HEAD']);
     const KEEP_ATTRS = new Set(['class', 'role', 'type', 'placeholder', 'colspan', 'rowspan', 'href', 'value']);
 
+    // 深度上限放宽到 30。
+    // 之前是 14，但真实后台（Element UI / Ant Design）表单字段
+    // 常在 16-20 层 —— 超过就被丢弃，AI 只能看到外层布局，
+    // 结果把表单页当列表页设计。这是实打实的坑。
+    const MAX_DEPTH = 30;
+
+    // 纯布局容器：如果本身没语义，可以压平（子元素直接上提）
+    const LAYOUT_ONLY = /^(div|section|main|article|aside|span|form|header|footer)$/i;
+    // 有语义的容器：必须保留标签
+    const SEMANTIC = /^(table|thead|tbody|tr|td|th|ul|ol|li|nav|h1|h2|h3|h4|h5|h6|label|button|a|select|input|textarea|option|fieldset|legend|dialog|p|dl|dt|dd|figure|figcaption|img|br|hr)$/i;
+
+    // 类名里有这些词的，说明是语义容器，不能压平
+    const SEMANTIC_CLASS = /form-item|form__item|field|input-group|cell|row|col-|card|panel|tab|dialog|modal|drawer|table|list|menu|nav|header|footer|title|label|item|active|selected|current|checked|disabled|required|btn|button|link|tag|badge|status/i;
+
+    /**
+     * 判断一个 div/span 能不能压平
+     *
+     * 能压平的条件：
+     *   1. 没有有意义的 class（纯布局壳）
+     *   2. 或者 class 里没有语义关键词
+     */
+    function canFlatten(node, tag, attrStr) {
+      if (!LAYOUT_ONLY.test(tag)) return false;
+      if (!attrStr) return true;   // 没属性，肯定是纯壳
+
+      // 有语义类名就保留
+      const clsMatch = attrStr.match(/class="([^"]*)"/);
+      if (clsMatch && SEMANTIC_CLASS.test(clsMatch[1])) return false;
+
+      return true;
+    }
+
     function walk(node, depth) {
-      if (depth > 14) return '';
       if (node.nodeType === 3) {
         const t = node.textContent.trim().replace(/\s+/g, ' ');
-        return t ? escapeHtml(t.slice(0, 80)) : '';
+        return t ? escapeHtml(t.slice(0, 120)) : '';
       }
       if (node.nodeType !== 1) return '';
 
       const tag = node.tagName;
       if (SKIP_TAGS.has(tag)) return '';
-      // 隐藏的也保留（弹窗内容），由 AI 判断
 
       const attrs = [];
       for (const attr of Array.from(node.attributes || [])) {
         if (!KEEP_ATTRS.has(attr.name)) continue;
         let v = attr.value;
         if (attr.name === 'class') {
-          // 只留有语义的类名，去掉 CSS-in-JS 生成的哈希类名
           v = v.split(/\s+/)
             .filter(function (c) { return c.length > 2 && !/^[a-z]?[0-9a-f]{5,}$/i.test(c) && !/^(css|sc)-/.test(c); })
-            .slice(0, 4).join(' ');
+            .slice(0, 5).join(' ');
           if (!v) continue;
         }
         if (attr.name === 'href') v = v.slice(0, 60);
-        attrs.push(attr.name + '="' + escapeHtml(v.slice(0, 100)) + '"');
+        attrs.push(attr.name + '="' + escapeHtml(v.slice(0, 120)) + '"');
       }
 
       const attrStr = attrs.length ? ' ' + attrs.join(' ') : '';
-      const children = Array.from(node.childNodes).map(function (c) { return walk(c, depth + 1); }).join('');
 
-      // 空容器跳过
-      if (!children && !/^(IMG|INPUT|SELECT|TEXTAREA|BR|HR)$/.test(tag)) return '';
+      // 超深时：不再丢弃，而是把子内容直接上提（不套壳）
+      const tooDeep = depth >= MAX_DEPTH;
 
-      return '<' + tag.toLowerCase() + attrStr + '>' + children + '</' + tag.toLowerCase() + '>';
+      const children = Array.from(node.childNodes).map(function (c) {
+        return walk(c, depth + 1);
+      }).join('');
+
+      // 叶子元素（input 等）即使没子内容也要保留
+      const isVoid = /^(IMG|INPUT|SELECT|TEXTAREA|BR|HR)$/i.test(tag);
+
+      if (!children && !isVoid) return '';
+
+      // 超深 或 纯布局壳 → 压平，直接返回子内容
+      if (tooDeep || canFlatten(node, tag, attrStr)) {
+        return children;
+      }
+
+      const t = tag.toLowerCase();
+
+      // input/select 这类补上结束标签，方便 AI 读懂
+      if (isVoid && !children) {
+        return '<' + t + attrStr + '></' + t + '>';
+      }
+
+      return '<' + t + attrStr + '>' + children + '</' + t + '>';
     }
 
     function escapeHtml(s) {
@@ -409,9 +462,10 @@
 
     let html = walk(root || document.body, 0);
 
-    // 超长截断
+    // 超长截断 —— 但按标签边界切，避免切坏
     if (html.length > MAX_HTML_LEN) {
-      html = html.slice(0, MAX_HTML_LEN) + '\n<!-- 已截断 -->';
+      const cut = html.lastIndexOf('>', MAX_HTML_LEN);
+      html = html.slice(0, cut > 0 ? cut + 1 : MAX_HTML_LEN) + '\n<!-- 已截断 -->';
     }
     return html;
   }
@@ -759,6 +813,46 @@
     };
   }
 
+  /**
+   * 校验提取结果和 HTML 是否一致
+   *
+   * 用途：如果判定是「表单页」但简化 HTML 里连一个 input 都没有，
+   * 说明 HTML 丢了内容，得提醒 —— 否则 AI 会按列表去设计。
+   */
+  function validateExtraction(analysis, html) {
+    var issues = [];
+
+    var inputCount = (html.match(/<input|<select|<textarea/gi) || []).length;
+    var tableCount = (html.match(/<table/gi) || []).length;
+    var visibleForms = (analysis.forms || []).filter(function (f) { return !f.hidden; });
+
+    // 判定是表单页，但 HTML 里没表单元素
+    if ((analysis.primary.primary === 'form' ||
+         analysis.primary.primary === 'form-with-subtables') &&
+        inputCount === 0 && visibleForms.length > 0) {
+      issues.push(
+        '判定为表单页（' + visibleForms.length + ' 个字段），' +
+        '但简化后的 HTML 里没有任何 input/select —— ' +
+        'HTML 可能在深层嵌套中被截断了'
+      );
+    }
+
+    // 提取到表格但 HTML 里没有
+    if ((analysis.tables || []).length > 0 && tableCount === 0) {
+      issues.push(
+        '提取到 ' + analysis.tables.length + ' 个表格，但 HTML 里没有 <table> —— ' +
+        '表格可能在 iframe 里或渲染方式不是 table 标签'
+      );
+    }
+
+    // HTML 被截断
+    if (html.indexOf('已截断') >= 0) {
+      issues.push('简化 HTML 达到长度上限被截断，页面后半部分的字段 AI 看不到');
+    }
+
+    return issues;
+  }
+
   /* ==========================================================================
      主提取函数
      ========================================================================== */
@@ -775,6 +869,12 @@
     const frameContents = extractIframeContents();
     const primary = detectPrimaryContent(tables, forms);
 
+    // 简化 HTML
+    const html = simplifyHtml(document.body);
+
+    // 校验：判定结果和 HTML 是否对得上
+    const issues = validateExtraction({ primary: primary, forms: forms, tables: tables }, html);
+
     // 结构化摘要（给 AI 看「这是什么页面」）
     const summary = buildSummary({
       pageType: pageType,
@@ -786,7 +886,8 @@
       actions: actions,
       iframes: iframes,
       frameContents: frameContents,
-      primary: primary
+      primary: primary,
+      issues: issues
     });
 
     return {
@@ -796,6 +897,7 @@
       signals: pageType.signals,
       tables: tables,
       forms: forms,
+      issues: issues,
       listItems: listItems,
       nav: nav,
       tabs: tabs,
@@ -804,7 +906,7 @@
       frameContents: frameContents,
       primary: primary,
       summary: summary,
-      html: simplifyHtml(document.body),
+      html: html,
       extractedAt: new Date().toISOString()
     };
   }
@@ -865,6 +967,18 @@
       lines.push('');
       lines.push('👉 **设计时以主内容为准。** 如果是表单页，就按表单设计；下方的空表格是子表，');
       lines.push('   不要把它当成主列表。');
+    }
+
+    // 提取质量问题 —— 明确告诉 AI 哪些信息可能不可靠
+    if (d.issues && d.issues.length) {
+      lines.push('');
+      lines.push('## ⚠️ 提取质量提示');
+      d.issues.forEach(function (issue) {
+        lines.push('  - ' + issue);
+      });
+      lines.push('');
+      lines.push('如果下面的 HTML 和上面的字段清单不一致，**以字段清单为准**，');
+      lines.push('HTML 只作为结构参考。');
     }
 
     if (d.tables.length) {
