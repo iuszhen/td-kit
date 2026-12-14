@@ -515,6 +515,25 @@
     }
   }
 
+  /**
+   * 打开设置
+   */
+  function openSettings() {
+    $('settingsModal').hidden = false;
+    $('settingsMask').hidden = false;
+    $('settingsStatus').textContent = '';
+    // 焦点给第一个输入框，方便直接改
+    setTimeout(function () { $('apiBase').focus(); }, 60);
+  }
+
+  /**
+   * 关闭设置
+   */
+  function closeSettings() {
+    $('settingsModal').hidden = true;
+    $('settingsMask').hidden = true;
+  }
+
   async function saveSettings() {
     await chrome.storage.local.set({
       apiBase: $('apiBase').value.trim(),
@@ -617,19 +636,13 @@
     });
 
     // 设置
-    $('btnSettings').addEventListener('click', function () {
-      $('settingsModal').hidden = false;
-      $('settingsMask').hidden = false;
+    $('btnSettings').addEventListener('click', openSettings);
+    $('settingsClose').addEventListener('click', closeSettings);
+    $('settingsMask').addEventListener('click', closeSettings);
+    $('btnSaveSettings').addEventListener('click', async function () {
+      await saveSettings();
+      closeSettings();
     });
-    $('settingsClose').addEventListener('click', function () {
-      $('settingsModal').hidden = true;
-      $('settingsMask').hidden = true;
-    });
-    $('settingsMask').addEventListener('click', function () {
-      $('settingsModal').hidden = true;
-      $('settingsMask').hidden = true;
-    });
-    $('btnSaveSettings').addEventListener('click', saveSettings);
     $('btnTestApi').addEventListener('click', testApi);
 
     // 产出多选
@@ -671,8 +684,7 @@
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       closeDrawer();
-      $('settingsModal').hidden = true;
-      $('settingsMask').hidden = true;
+      closeSettings();
     });
   }
 

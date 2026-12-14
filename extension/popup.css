@@ -65,6 +65,12 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* 让 hidden 属性始终生效
+   HTML 的 hidden = display:none，但优先级低于 CSS 的 display 声明。
+   页面里 .update-bar / .settings / .inspect 等都有 display:flex，
+   会盖掉 hidden 导致"关不掉"。这条把它掰回来。 */
+[hidden] { display: none !important; }
+
 body {
   width: 420px;
   max-height: 600px;

@@ -570,6 +570,12 @@
     });
 
     $('btnSave').addEventListener('click', saveSettings);
+
+    // 关闭设置面板
+    $('btnCloseSettings').addEventListener('click', function () {
+      $('settingsPanel').hidden = true;
+      $('mainPanel').hidden = false;
+    });
     $('btnTestApi').addEventListener('click', testApi);
     $('btnGenerate').addEventListener('click', generate);
     $('btnStop').addEventListener('click', stopGenerate);
@@ -703,6 +709,13 @@
 
     await chrome.storage.local.set({ apiBase: apiBase, apiKey: apiKey, model: model });
     setStatus('settingsStatus', '✓ 已保存', 'ok');
+
+    // 保存成功后自动收起面板，回到主界面
+    setTimeout(function () {
+      $('settingsPanel').hidden = true;
+      $('mainPanel').hidden = false;
+      setStatus('settingsStatus', '', '');
+    }, 700);
   }
 
   async function testApi() {
