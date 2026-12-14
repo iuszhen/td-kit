@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "TDesign 移动端转换器",
+  "version": "0.2.0",
+  "description": "把当前 PC 页面转成 TDesign 移动端页面。基于 tdesign-ai-kit 的规范和变量。",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "downloads"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "TDesign 移动端转换器"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "kit/*",
+        "kit/**/*",
+        "contract/*"
+      ],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

@@ -2,6 +2,11 @@
 output/*
 !output/README.md
 
+# 插件目录里的 kit 副本和 prompt-builder 是构建产物
+# 由 build.js 从根目录复制，不入库（避免两份不同步）
+extension/kit/
+extension/contract/prompt-builder.js
+
 # 系统文件
 .DS_Store
 Thumbs.db
@@ -13,5 +18,7 @@ desktop.ini
 
 # Node
 node_modules/
+package.json
+package-lock.json
 npm-debug.log*
 yarn-error.log*

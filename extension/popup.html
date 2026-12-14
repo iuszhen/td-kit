@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>TDesign 移动端转换器</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+<!-- 顶栏 -->
+<header class="topbar">
+  <div class="topbar__brand">
+    <span class="topbar__logo">T</span>
+    <span class="topbar__name">移动端转换器</span>
+    <span class="topbar__ver" id="kitVersion">v0.2.0</span>
+  </div>
+  <button class="icon-btn" id="btnSettings" title="设置">⚙</button>
+</header>
+
+<!-- 设置面板 -->
+<div class="panel" id="settingsPanel" hidden>
+  <label class="field">
+    <span class="field__label">API 地址</span>
+    <input class="field__input" id="apiBase" type="text" placeholder="https://api.openai.com/v1">
+    <span class="field__hint">兼容 OpenAI 格式。DeepSeek 用 https://api.deepseek.com/v1</span>
+  </label>
+  <label class="field">
+    <span class="field__label">API Key</span>
+    <input class="field__input" id="apiKey" type="password" placeholder="sk-...">
+    <span class="field__hint">只存在本地，不会上传</span>
+  </label>
+  <label class="field">
+    <span class="field__label">模型</span>
+    <input class="field__input" id="model" type="text" placeholder="gpt-4o">
+    <span class="field__hint">如 gpt-4o / deepseek-chat / qwen-plus</span>
+  </label>
+  <div class="panel__actions">
+    <button class="btn btn--ghost" id="btnTestApi">测试连接</button>
+    <button class="btn btn--primary" id="btnSave">保存</button>
+  </div>
+  <div class="status" id="settingsStatus"></div>
+</div>
+
+<!-- 主面板 -->
+<div class="panel" id="mainPanel">
+
+  <!-- 页面信息 -->
+  <div class="page-info" id="pageInfo">
+    <div class="page-info__title" id="pageTitle">正在读取页面…</div>
+    <div class="page-info__meta" id="pageMeta"></div>
+  </div>
+
+  <!-- 选项 -->
+  <div class="options">
+    <label class="field">
+      <span class="field__label">模式</span>
+      <select class="field__input" id="mode">
+        <option value="pc-to-mobile">PC 页面转移动端</option>
+        <option value="blank">从零做页面</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span class="field__label">额外要求（可选）</span>
+      <textarea class="field__input field__input--area" id="requirement" rows="3"
+        placeholder="例如：列表要有筛选和状态标签；金额要醒目"></textarea>
+    </label>
+
+    <div class="field">
+      <span class="field__label">产出</span>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="outHtml" checked> HTML 原型</label>
+        <label class="check"><input type="checkbox" id="outUirequest" checked> 缺口清单</label>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="field__label">视觉参考</span>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="useScreenshot"> 截取当前页面（更准）</label>
+      </div>
+      <span class="field__hint">
+        截图能让 AI 看到实际排布，不只是字段列表。需要支持图片的模型（gpt-4o / qwen-vl / deepseek-vl 等）
+      </span>
+      <div class="uploader" id="manualShotRow" hidden>
+        <label class="uploader__btn">
+          <input type="file" id="manualShot" accept="image/*" hidden>
+          📎 上传自己的截图
+        </label>
+        <span class="uploader__name" id="manualShotName"></span>
+        <button class="uploader__clear" id="manualShotClear" hidden>清除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 按钮 -->
+  <button class="btn btn--primary btn--block" id="btnGenerate">
+    生成移动端页面
+  </button>
+
+  <!-- 进度 -->
+  <div class="progress" id="progress" hidden>
+    <div class="progress__bar"><div class="progress__fill" id="progressFill"></div></div>
+    <div class="progress__text" id="progressText">准备中…</div>
+  </div>
+
+  <!-- 错误 -->
+  <div class="alert alert--error" id="errorBox" hidden></div>
+
+  <!-- 结果 -->
+  <div class="result" id="result" hidden>
+    <div class="result__tabs">
+      <button class="result__tab result__tab--active" data-tab="preview">预览</button>
+      <button class="result__tab" data-tab="code">代码</button>
+      <button class="result__tab" data-tab="uirequest">缺口</button>
+    </div>
+
+    <div class="result__body">
+      <div class="result__pane" id="panePreview">
+        <iframe class="preview-frame" id="previewFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+      </div>
+      <div class="result__pane" id="paneCode" hidden>
+        <textarea class="code-view" id="codeView" readonly></textarea>
+      </div>
+      <div class="result__pane" id="paneUirequest" hidden>
+        <pre class="md-view" id="uirequestView"></pre>
+      </div>
+    </div>
+
+    <div class="result__actions">
+      <button class="btn btn--ghost" id="btnDownload">下载 HTML</button>
+      <button class="btn btn--ghost" id="btnCopy">复制代码</button>
+      <button class="btn btn--ghost" id="btnOpenTab">新窗口打开</button>
+    </div>
+
+    <div class="result__meta" id="resultMeta"></div>
+  </div>
+</div>
+
+<footer class="footer">
+  <span id="kitStatus">读取 kit…</span>
+</footer>
+
+<script src="contract/prompt-builder.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

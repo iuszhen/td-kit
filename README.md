@@ -11,7 +11,34 @@
 
 **读完这个文件夹后，AI 应该能：**
 1. 用 TDesign 真实存在的组件和设计变量，产出可交互 HTML 原型 + Vue 代码
-2. 遇到组件库没有的东西，明确标出来并等人补设计，**不许自己编造**
+2. 把现有 PC 页面改成移动端（不是缩小，是重新组织）
+3. 遇到组件库没有的东西，明确标出来并等人补设计，**不许自己编造**
+
+---
+
+## 两条使用路径
+
+```
+        ┌──────────────────────────────────┐
+        │   tdesign-ai-kit（唯一真相源）    │
+        │   规则 / 变量 / 组件 / 缺口        │
+        └───────────────┬──────────────────┘
+                        │  06-contract（契约层）
+            ┌───────────┴───────────┐
+            ↓                       ↓
+    ┌───────────────┐       ┌───────────────┐
+    │  浏览器插件    │       │  WorkBuddy    │
+    │  单页临时需求  │       │  批量成体系    │
+    │  就地转换      │       │  直接读文件夹  │
+    └───────────────┘       └───────────────┘
+```
+
+| 场景 | 用什么 | 怎么开始 |
+|---|---|---|
+| **1-3 页临时需求**，想当场看效果 | 浏览器插件 | `node build.js` → 加载 `extension/` → 见 [extension/README.md](./extension/README.md) |
+| **5-20 页成体系**，要风格统一 | WorkBuddy / AI 对话 | 把文件夹给 AI，贴 [PROMPT.md](./PROMPT.md) |
+
+**两边读同一份 kit。** 改 kit，两条路径同时生效。
 
 ---
 
@@ -25,6 +52,19 @@ tdesign-ai-kit/
 ├── PROMPT.md                    ← 给 AI 的入口提示词（复制用）
 ├── CHANGELOG.md                 ← 版本记录
 ├── check.js                     ← 合规检查器
+├── build.js                     ← 把 kit 同步进插件
+│
+├── 06-contract/                 ← 【新增】契约层
+│   ├── INTERFACE.md             ← 外部程序怎么读 kit
+│   ├── prompt-builder.js        ← 拼 prompt（插件和 WorkBuddy 共用）
+│   └── PAGE-ANALYZER.md         ← PC→移动端 转换规则
+│
+├── extension/                   ← 【新增】浏览器插件
+│   ├── manifest.json
+│   ├── content.js               ← 页面结构提取
+│   ├── background.js            ← 调 AI
+│   ├── popup.*                  ← 界面
+│   └── README.md                ← 插件安装和使用
 │
 ├── 01-rules/
 │   └── RULES.md                 ← 硬约束，必读
@@ -48,12 +88,14 @@ tdesign-ai-kit/
 │
 ├── 05-gaps/
 │   ├── GAPS.md                  ← 缺口清单（动手前必看）
-│   └── EXPORT.md                ← 数据重新导出方法（仅设计系统变更时用）
+│   └── EXPORT.md                ← 数据重新导出方法
 │
-└── examples/
-    ├── list-page/               ← 列表页（筛选项 + Cell 列表 + 空态）
-    ├── detail-page/             ← 详情页（金额 + Steps + 信息行 + Dialog）
-    └── form-page/               ← 填表页（金额输入 + 选择器 + 附件 + 校验）
+├── examples/
+│   ├── list-page/               ← 列表页（筛选项 + Cell 列表 + 空态）
+│   ├── detail-page/             ← 详情页（金额 + Steps + 信息行 + Dialog）
+│   └── form-page/               ← 填表页（金额输入 + 选择器 + 附件 + 校验）
+│
+└── output/                      ← 生成结果放这里
 ```
 
 ---

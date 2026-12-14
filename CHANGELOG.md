@@ -12,6 +12,138 @@
 - 支持自定义主题色覆盖流程
 - `check.js` 增加 R8 中文排版规则检查
 - 扩展 `official-paths.json` 到更多常用图标
+- 插件：支持批量转换多个页面
+- 插件：支持导出 Vue 代码
+
+---
+
+## [0.2.0] - 2026-12-14
+
+**核心变化：从「一个给 AI 读的文件夹」升级成「一个能被多种工具调用的能力中心」。**
+
+新增契约层和浏览器插件。插件的所有设计逻辑都来自 kit，改 kit 插件自动跟着变。
+
+### 架构变化
+
+```
+v0.1:  kit  ─→  AI（人手动投喂）
+v0.2:  kit  ─→  ├─→ 浏览器插件（自动读 kit）
+               └─→  WorkBuddy（直接读文件夹）
+```
+
+两条路径共用 `06-contract/prompt-builder.js`，保证行为一致。
+
+### 新增：契约层 `06-contract/`
+
+- **`INTERFACE.md`** —— 外部程序怎么读 kit、怎么拼 prompt、怎么校验产出
+  - 定义 kit 数据对象的形状
+  - 三种加载方式（打包/软链接/远程）
+  - 版本兼容约定（`schemaVersion`）
+- **`prompt-builder.js`** —— 拼 prompt 的唯一实现
+  - `buildPrompt({ kitRoot | kit, mode, pageHtml, requirement })`
+  - 两种模式：`blank`（从零做）/ `pc-to-mobile`（PC 改移动端）
+  - 自动做体积优化：核心组件给完整变体，其余只给名字
+  - `analyzeResult()` 从 AI 回复里抽 HTML 和 UI-REQUEST
+  - Node（CommonJS）/ 浏览器（global）/ ESM 三种环境都支持
+- **`PAGE-ANALYZER.md`** —— PC 页面转移动端的规则
+  - 第一原则：不是缩放，是重排
+  - 16 条映射规则（表格→卡片、表单分段、导航→抽屉、弹窗→Sheet…）
+  - 表格转卡片的字段挑选法（P0-P4 优先级）
+  - 必须保留的交互 vs 可以优化的交互
+  - 输出时必须交代的三件事（丢了什么、做了什么判断、需要确认什么）
+
+### 新增：浏览器插件 `extension/`
+
+Chrome MV3 插件。打开 PC 页面 → 点图标 → 得到移动端原型。
+
+**`content.js` —— 页面结构提取**
+
+不是把原始 DOM 丢给 AI（那样 AI 只会缩小），而是先做语义提取：
+
+| 提取项 | 输出 |
+|---|---|
+| 页面类型 | table-list / form / list / dashboard |
+| 表格 | 表头 + 样本行，自动剔除「操作」列 |
+| 表单 | 字段名、类型、必填、选项 |
+| 导航 | 侧边栏项目 |
+| Tab | 顶部选项卡 |
+| 按钮 | 页面操作 |
+| iframe | src + 是否可访问 |
+| 简化 HTML | 去掉样式和脚本，保留语义结构 |
+
+**`background.js` —— 调 AI**
+
+- 加载 kit（从 `extension/kit/`）
+- 调 `prompt-builder` 拼 prompt
+- 调 OpenAI 兼容 API（流式）
+- 解析结果
+
+**`popup.*` —— 界面**
+
+- 显示当前页面类型和提取概况
+- 配置 API（地址/Key/模型），支持测试连接
+- 截图开关 + 手动上传截图
+- 预览 / 代码 / 缺口 三个 tab
+- 下载 / 复制 / 新窗口打开
+
+**截图支持（双来源）**
+
+DOM 只能告诉 AI「有哪些字段」，告诉不了「怎么排布」。截图补充视觉信息。
+
+| 来源 | 实现 | 适用 |
+|---|---|---|
+| 自动截取 | `chrome.tabs.captureVisibleTab()` + 压到宽 1024 | 常规页面 |
+| 手动上传 | FileReader → dataURL | iframe 读不到、页面过长、有图表、需打码 |
+
+优先级：手动 > 自动。模型不支持图片时给出明确提示（DeepSeek 的 `deepseek-chat` 不支持）。
+
+图片经 OffscreenCanvas 压缩，1024×768 约 1100 tokens。
+
+**`build.js` —— kit 同步**
+
+```bash
+node build.js           # 复制（打包用）
+node build.js --link    # 软链接（开发时改 kit 即生效）
+node build.js --watch   # 监听变化自动同步
+```
+
+### 修复
+
+**`content.js` 的 `isVisible` 判据过严**
+
+最初用 `getBoundingClientRect()` 宽高 > 0 判断可见，导致：
+- 页面加载初期渲染未完成的元素被跳过
+- 某些布局模式下（absolute 定位）宽高为 0 的元素被整体丢弃
+
+改为只依赖计算样式（`display` / `visibility` / `opacity` / `hidden` 属性），更稳。
+
+**表格表头与数据列数不一致**
+
+原来简单过滤掉「操作」表头，但样本行没过滤，导致 8 列表头配 9 列数据。
+改为记录要跳过的列索引，表头和数据同步过滤。
+
+**表单字段名提取失败**
+
+原来只找 `<label for>` 和容器内 label，筛选栏那种只有 placeholder 的输入框提取不到名字。
+增加兜底：placeholder → 选项文本，并去掉「请输入」「请选择」前缀。
+
+**prompt 体积过大**
+
+初版 system prompt 54734 字符（约 25000 tokens），原因是把 54 个组件的完整变体维度全塞进去。
+优化为：
+- 核心 17 个组件给完整变体
+- 其余只给名字
+- 类名按「基础类 + 按组件分组的修饰符/元素」组织
+- GAPS 和 PATTERNS 只注入摘要
+
+结果：30578 字符（约 14000 tokens），降 44%。
+
+### 说明
+
+`content.js` 在 iframe 里的行为受浏览器安全限制：
+- 同域 iframe：可读
+- 跨域 iframe 带 `sandbox` 且无 `allow-same-origin`：**读不到，无法绕过**
+- 企业系统的「框架页 + iframe 内容区」，如果 iframe 读不到，popup 会提示
 
 ---
 
