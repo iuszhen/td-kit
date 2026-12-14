@@ -1,0 +1,1948 @@
+{
+  "$meta": {
+    "source": "Figma (页面生成)TDesign for mobile (Community)",
+    "exportedAt": "2026-12-14",
+    "totalSets": 65,
+    "totalVariants": 8600,
+    "note": "dims 是变体的所有维度及可选值。textProps 是该组件能改文本的属性名。usage 是选型建议。",
+    "howToRead": "用之前先看 fits：「什么时候用」，字段不对就看 notFor「什么时候别用」，再从 dims 里挑变体。"
+  },
+  "sets": {
+    "Button 按钮": {
+      "id": "26511:4342",
+      "page": "Button 按钮",
+      "variants": 2280,
+      "fits": "任何点击动作：提交、取消、确认、删除",
+      "notFor": "页面导航（用 Link）、标签选择（用 CheckTag）",
+      "dims": {
+        "variant": [
+          "base",
+          "ghost",
+          "outline",
+          "dashed",
+          "text"
+        ],
+        "theme": [
+          "primary",
+          "default",
+          "light",
+          "text",
+          "danger"
+        ],
+        "size": [
+          "large",
+          "medium",
+          "small",
+          "extraSmall"
+        ],
+        "shape": [
+          "rectangle",
+          "round",
+          "square",
+          "circle"
+        ],
+        "prefixIcon": [
+          "false",
+          "true"
+        ],
+        "suffixIcon": [
+          "false",
+          "true"
+        ],
+        "singleIcon": [
+          "false",
+          "true"
+        ],
+        "press": [
+          "false",
+          "true"
+        ],
+        "disabled": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "text#26511:12"
+      ],
+      "recommended": {
+        "页面底部主操作": "variant=base, theme=primary, size=medium, shape=rectangle",
+        "次要操作（描边）": "variant=outline, theme=default, size=medium",
+        "危险操作": "variant=base, theme=danger, size=medium",
+        "轻量文字按钮": "variant=text, theme=primary, size=medium"
+      },
+      "notes": "size=medium 高度 40px，触控区需补到 44px。按钮宽度在自动布局里用 layoutGrow 填满，不要硬写 width。"
+    },
+    "Input 输入框": {
+      "id": "27296:20465",
+      "page": "Input 输入框",
+      "variants": 108,
+      "fits": "单行文本输入；**也是信息展示行的最佳载体**（label 在左、值在右）",
+      "notFor": "多行文本（用 Textarea）、密码（用 InputPassword）",
+      "dims": {
+        "layout": [
+          "horizontal",
+          "vertical",
+          "n/a"
+        ],
+        "label": [
+          "true",
+          "false"
+        ],
+        "align": [
+          "left",
+          "center",
+          "right"
+        ],
+        "suffix": [
+          "false",
+          "true"
+        ],
+        "tips": [
+          "false",
+          "true"
+        ],
+        "disable": [
+          "false",
+          "true"
+        ],
+        "filled": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "uneditableText#28342:1904",
+        "tipsText#28342:1524",
+        "contentText#28342:2157",
+        "placeholderText#28342:253"
+      ],
+      "recommended": {
+        "表单填写行": "layout=horizontal, label=true, align=left, suffix=false",
+        "只读信息行（label 左值右）": "layout=horizontal, label=true, align=right, suffix=false",
+        "带跳转的信息行": "layout=horizontal, label=true, align=right, suffix=true"
+      },
+      "notes": "★ 高度 56px，宽 375 自然满宽。contentText 默认绑的是 placeholder 色（40% 透明），填真实值时必须改用 --td-text-color-primary。label 前自带 24px app 图标，不用时隐藏。"
+    },
+    "Textarea 多行文本框": {
+      "id": "27752:32758",
+      "page": "Textarea 多行文本框",
+      "variants": 32,
+      "fits": "长文本输入：付款事由、备注、审批意见",
+      "notFor": "单行输入（用 Input）",
+      "dims": {
+        "layout": [
+          "horizontal",
+          "vertical"
+        ],
+        "Indicator": [
+          "true",
+          "false"
+        ],
+        "disabled": [
+          "false",
+          "true"
+        ],
+        "lable": [
+          "true",
+          "false"
+        ],
+        "fill": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "labelText#27817:264",
+        "fillText#27817:66",
+        "maxcharacter#27817:198",
+        "placeholderText#27817:0",
+        "disabledText#27817:132"
+      ],
+      "recommended": {
+        "带字数统计": "layout=horizontal, lable=true, fill=true, Indicator=true",
+        "纯输入框": "layout=horizontal, lable=false, fill=false, Indicator=false"
+      },
+      "notes": "Indicator=true 会显示 maxcharacter 字数，配合 maxlength 用。"
+    },
+    "Cell 单元格": {
+      "id": "26934:12017",
+      "page": "Cell 单元格",
+      "variants": 96,
+      "fits": "列表项、菜单项、带图标的入口",
+      "notFor": "★ 不能做「标签-值」信息行（没有右侧 value 位，Operation 只能放 Badge 或箭头）→ 用 Input",
+      "dims": {
+        "arrow": [
+          "false",
+          "true"
+        ],
+        "description": [
+          "false",
+          "true"
+        ],
+        "leftIcon": [
+          "false",
+          "true"
+        ],
+        "note": [
+          "false",
+          "true"
+        ],
+        "required": [
+          "false",
+          "true"
+        ],
+        "bordered": [
+          "true",
+          "false"
+        ],
+        "image": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "headlineText#26934:0",
+        "descriptionText#27131:0"
+      ],
+      "recommended": {
+        "带箭头入口": "arrow=true, description=false, bordered=false",
+        "双行说明": "arrow=true, description=true",
+        "带头像的成员项": "image=true, arrow=true"
+      },
+      "notes": "高度 56px。note=true 会显示 Badge 徽标，不是放文本的。"
+    },
+    "Tag 标签": {
+      "id": "26737:7637",
+      "page": "Tag 标签",
+      "variants": 1440,
+      "fits": "状态标记：已挂账、待审批、已驳回",
+      "notFor": "可选中的筛选项（用 CheckTag）",
+      "dims": {
+        "variant": [
+          "light",
+          "dark",
+          "outline",
+          "lightOutline"
+        ],
+        "theme": [
+          "primary",
+          "default",
+          "warning",
+          "danger",
+          "success"
+        ],
+        "size": [
+          "extraLarge",
+          "large",
+          "medium",
+          "small"
+        ],
+        "shape": [
+          "square",
+          "round",
+          "mark"
+        ],
+        "prefixIcon": [
+          "false",
+          "true"
+        ],
+        "closable": [
+          "false",
+          "true"
+        ],
+        "disabled": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "text#26737:81"
+      ],
+      "recommended": {
+        "状态标签（浅底）": "variant=light, theme=success, size=large, shape=round",
+        "不可忽略的警示": "variant=dark, theme=warning, size=large, shape=round",
+        "可删除": "closable=true"
+      },
+      "notes": "★ size=small 只有 16px 高，做状态标签太小；用 large（24px）或 extraLarge。"
+    },
+    "CheckTag 可选标签": {
+      "id": "26766:16970",
+      "page": "Tag 标签",
+      "variants": 288,
+      "fits": "单选/多选筛选：款项性质、分类切换",
+      "notFor": "纯展示的状态标记（用 Tag）",
+      "dims": {
+        "variant": [
+          "light",
+          "dark",
+          "outline",
+          "lightOutline"
+        ],
+        "size": [
+          "extraLarge",
+          "large",
+          "medium",
+          "small"
+        ],
+        "shape": [
+          "square",
+          "round",
+          "mark"
+        ],
+        "prefixIcon": [
+          "false",
+          "true"
+        ],
+        "checked": [
+          "false",
+          "true"
+        ],
+        "disabled": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [],
+      "recommended": {
+        "筛选项": "variant=light, size=large, shape=square, checked=false",
+        "筛选项选中": "同上，checked=true"
+      },
+      "notes": "没有文本属性，文本层叫 Lable，需要手动改内部字符。"
+    },
+    "NavBar 导航栏 - H5": {
+      "id": "27445:26679",
+      "page": "NavBar 导航栏",
+      "variants": 12,
+      "fits": "H5 页面顶部导航",
+      "notFor": "小程序（用 - mini program小程序 版本）",
+      "dims": {
+        "title": [
+          "true",
+          "false"
+        ],
+        "leftArrow": [
+          "true",
+          "false"
+        ],
+        "homeIcon": [
+          "false",
+          "true"
+        ],
+        "size": [
+          "default",
+          "large"
+        ],
+        "type": [
+          "middle",
+          "left"
+        ],
+        "search": [
+          "false",
+          "true"
+        ],
+        "close": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "text#27445:0"
+      ],
+      "recommended": {
+        "标准返回导航": "title=true, leftArrow=true, size=default, type=middle",
+        "带搜索": "title=true, leftArrow=true, search=true"
+      },
+      "notes": "高度 48px，标题用 --td-font-size-title-medium。"
+    },
+    "Steps 步骤条": {
+      "id": "27226:25158",
+      "page": "Steps 步骤条",
+      "variants": 18,
+      "fits": "审批流、进度追踪",
+      "notFor": "时间轴详情（需要显示时间/意见时，用 Steps item 组合或自定义）",
+      "dims": {
+        "steps": [
+          "2",
+          "3",
+          "4"
+        ],
+        "theme": [
+          "default",
+          "dot",
+          "n/a"
+        ],
+        "layout": [
+          "horizontal",
+          "vertical"
+        ],
+        "icon": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [],
+      "recommended": {
+        "审批进度": "steps=3, theme=default, layout=horizontal",
+        "竖向详情": "steps=3, theme=default, layout=vertical"
+      },
+      "notes": "item 变体在 .master/unit/stepper 和 item/horizontal|vertical/default|icon|dot，status 有 default/process/finish/error。"
+    },
+    "Tabs 选项卡": {
+      "id": "27382:26465",
+      "page": "Tabs 选项卡",
+      "variants": 144,
+      "fits": "页面内内容分组切换",
+      "notFor": "底部主导航（用 TabBar）",
+      "dims": {
+        "theme": [
+          "normal",
+          "tag",
+          "card"
+        ],
+        "size": [
+          "small",
+          "large"
+        ],
+        "item": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ],
+        "icon": [
+          "off",
+          "on"
+        ],
+        "bottomline": [
+          "on",
+          "off"
+        ],
+        "isometric": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [],
+      "recommended": {
+        "标准选项卡": "theme=normal, size=large, item=3, bottomline=on",
+        "胶囊标签页": "theme=tag, size=large",
+        "卡片式": "theme=card, size=large"
+      }
+    },
+    "TabBar 底部标签栏": {
+      "id": "26951:13397",
+      "page": "TabBar 底部标签栏",
+      "variants": 128,
+      "fits": "App / H5 底部主导航",
+      "notFor": "页面内分组（用 Tabs）",
+      "dims": {
+        "item": [
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "layout": [
+          "horizontal",
+          "vertical"
+        ],
+        "theme": [
+          "tag",
+          "normal"
+        ],
+        "split": [
+          "false",
+          "true"
+        ],
+        "shape": [
+          "normal",
+          "round"
+        ],
+        "icon": [
+          "false",
+          "true"
+        ],
+        "content": [
+          "true",
+          "false"
+        ]
+      },
+      "textProps": []
+    },
+    "Dialog 对话框": {
+      "id": "27360:22241",
+      "page": "Dialog 对话框",
+      "variants": 18,
+      "fits": "二次确认、重要提示",
+      "notFor": "表单提交（用 Popup + 自定义表单）",
+      "dims": {
+        "title": [
+          "true",
+          "false"
+        ],
+        "content": [
+          "true",
+          "false"
+        ],
+        "input": [
+          "false",
+          "true"
+        ],
+        "image": [
+          "-",
+          "top",
+          "middle"
+        ]
+      },
+      "textProps": [
+        "titleText#27360:0",
+        "descriptionsText#27360:19"
+      ],
+      "recommended": {
+        "确认弹窗": "title=true, content=true, input=false"
+      }
+    },
+    "ActionSheet 动作面板": {
+      "id": "27454:30291",
+      "page": "ActionSheet 动作面板",
+      "variants": 60,
+      "fits": "底部弹出的操作列表、多选",
+      "notFor": "单选列表（用 Picker）",
+      "dims": {
+        "align": [
+          "center",
+          "left"
+        ],
+        "cancel": [
+          "true",
+          "false"
+        ],
+        "description": [
+          "false",
+          "true"
+        ],
+        "item": [
+          "2",
+          "4",
+          "6",
+          "8(only gird)",
+          ">8(only gird)"
+        ],
+        "theme": [
+          "list",
+          "gird"
+        ]
+      },
+      "textProps": []
+    },
+    "Popup 弹出层": {
+      "id": "—",
+      "page": "Popup 弹出层",
+      "variants": 4,
+      "fits": "底部/居中弹出的容器（自定义内容）",
+      "notFor": "标准操作列表（用 ActionSheet）",
+      "dims": {},
+      "textProps": [],
+      "notes": "只有 4 个基础组件，没有变体集。可作为 Sheet 容器用。"
+    },
+    "Toast 轻提示": {
+      "id": "26833:11004",
+      "page": "Toast 轻提示",
+      "variants": 16,
+      "fits": "操作结果轻反馈（1.5-2s 自动消失）",
+      "notFor": "需要用户确认的（用 Dialog）",
+      "dims": {
+        "direction": [
+          "row",
+          "colum",
+          "-"
+        ],
+        "icon": [
+          "false",
+          "true"
+        ],
+        "theme": [
+          "-",
+          "loading",
+          "success",
+          "error",
+          "warning"
+        ],
+        "text": [
+          "true",
+          "false"
+        ]
+      },
+      "textProps": [
+        "Text#26833:48"
+      ],
+      "recommended": {
+        "成功提示": "icon=true, theme=success, direction=colum"
+      }
+    },
+    "Message 消息通知": {
+      "id": "27342:21112",
+      "page": "Message 消息通知",
+      "variants": 16,
+      "fits": "页面顶部横条通知",
+      "notFor": "表单校验错误（用 Input tips）",
+      "dims": {
+        "icon": [
+          "true",
+          "false"
+        ],
+        "align": [
+          "left",
+          "center"
+        ],
+        "link": [
+          "true",
+          "false"
+        ],
+        "close": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "text#27342:1"
+      ]
+    },
+    "NoticeBar 公告栏": {
+      "id": "26988:13957",
+      "page": "NoticeBar 公告栏",
+      "variants": 32,
+      "fits": "常驻页面内的提示条：规则说明、风险提示",
+      "notFor": "临时提示（用 Toast/Message）",
+      "dims": {
+        "theme": [
+          "default",
+          "success",
+          "warning",
+          "danger"
+        ],
+        "prefixicon": [
+          "false",
+          "true"
+        ],
+        "operation": [
+          "false",
+          "true"
+        ],
+        "suffixicon": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "text#27516:0"
+      ]
+    },
+    "Avatar 头像": {
+      "id": "26711:7175",
+      "page": "Avatar 头像",
+      "variants": 18,
+      "fits": "用户头像、审批人头像",
+      "notFor": "图标展示（用 Icon）",
+      "dims": {
+        "size": [
+          "small",
+          "medium",
+          "large"
+        ],
+        "shape": [
+          "circle",
+          "round"
+        ],
+        "image": [
+          "false",
+          "true"
+        ],
+        "icon": [
+          "true",
+          "false"
+        ]
+      },
+      "textProps": [
+        "text#26722:19"
+      ],
+      "recommended": {
+        "文字头像": "size=small(40px), shape=circle, image=false, icon=false"
+      },
+      "notes": "★ 最小 40px，没有 32px 档。文字头像改 text 属性。"
+    },
+    "Badge 徽标": {
+      "id": "25181:19255",
+      "page": "Badge 徽标",
+      "variants": 15,
+      "fits": "消息数、红点、状态标记",
+      "notFor": "文字状态（用 Tag）",
+      "dims": {
+        "size": [
+          "medium",
+          "large"
+        ],
+        "shape": [
+          "bubble",
+          "circle",
+          "round",
+          "ribbon-right",
+          "triangle-right",
+          "ribbon-left",
+          "triangle-left"
+        ],
+        "dot": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": []
+    },
+    "Search 搜索框": {
+      "id": "27771:31896",
+      "page": "Search 搜索框",
+      "variants": 64,
+      "fits": "页面顶部搜索入口",
+      "notFor": "表单里的文本输入（用 Input）",
+      "dims": {
+        "shape": [
+          "square",
+          "round"
+        ],
+        "left-icon": [
+          "true",
+          "false"
+        ],
+        "center": [
+          "false",
+          "true"
+        ],
+        "action": [
+          "true",
+          "false"
+        ],
+        "fill": [
+          "false",
+          "true"
+        ],
+        "disabled": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "searchText#27800:41",
+        "placeholderText#27800:0"
+      ]
+    },
+    "Checkbox 多选框": {
+      "id": "27502:32567",
+      "page": "Checkbox 多选框",
+      "variants": 72,
+      "fits": "多选、同意协议",
+      "notFor": "互斥选择（用 Radio）",
+      "dims": {
+        "placement": [
+          "left",
+          "right"
+        ],
+        "checked": [
+          "false",
+          "true"
+        ],
+        "content": [
+          "false",
+          "true"
+        ],
+        "indeterminate": [
+          "false",
+          "true"
+        ],
+        "disabled": [
+          "false",
+          "true"
+        ],
+        "icon theme": [
+          "check",
+          "check circle",
+          "customize"
+        ]
+      },
+      "textProps": []
+    },
+    "Radio 单选": {
+      "id": "26911:11980",
+      "page": "Radio 单选框",
+      "variants": 48,
+      "fits": "互斥单选、结算方式选择",
+      "notFor": "多选（用 Checkbox）",
+      "dims": {
+        "checked": [
+          "false",
+          "true"
+        ],
+        "placement": [
+          "left",
+          "right"
+        ],
+        "theme": [
+          "fill-circle",
+          "line",
+          "dot"
+        ],
+        "disabled": [
+          "false",
+          "true"
+        ],
+        "content": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "radioText#27426:0",
+        "contentText#27741:0"
+      ]
+    },
+    "Switch 开关": {
+      "id": "26642:6479",
+      "page": "Switch 开关",
+      "variants": 30,
+      "fits": "即时生效的开关设置",
+      "notFor": "需要提交才生效的（用 Checkbox）",
+      "dims": {
+        "sized": [
+          "small",
+          "medium",
+          "large"
+        ],
+        "label": [
+          "none",
+          "icon",
+          "text"
+        ],
+        "disabled": [
+          "false",
+          "true"
+        ],
+        "value": [
+          "false",
+          "true"
+        ],
+        "loading": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": []
+    },
+    "Picker 选择器": {
+      "id": "27222:18084",
+      "page": "Picker 选择器",
+      "variants": 8,
+      "fits": "底部滚轮选择、单选值",
+      "notFor": "多级联动（用 Cascader）、多列（用 columns 变体）",
+      "dims": {
+        "columns": [
+          "1 column",
+          "2 columns",
+          "3 columns",
+          "4 columns"
+        ],
+        "title": [
+          "true",
+          "false"
+        ]
+      },
+      "textProps": [
+        "titleText#27227:87"
+      ]
+    },
+    "DateTimePicker 时间选择器": {
+      "id": "27227:19113",
+      "page": "DateTimePicker 时间选择器",
+      "variants": 20,
+      "fits": "单个日期/时间点选择",
+      "notFor": "★ 日期区间（库里有 Calendar type=range 可以替代）",
+      "dims": {
+        "mode": [
+          "date",
+          "month",
+          "year",
+          "date week",
+          "date with hour",
+          "date with minute",
+          "date with second",
+          "hour",
+          "minute",
+          "second"
+        ],
+        "title": [
+          "true",
+          "false"
+        ]
+      },
+      "textProps": [
+        "titleText#27227:100"
+      ]
+    },
+    "Calendar 日历": {
+      "id": "27213:17690",
+      "page": "Calendar 日历",
+      "variants": 36,
+      "fits": "日历视图、日期区间选择（type=range）",
+      "notFor": "简单日期点选（用 DateTimePicker 更轻）",
+      "dims": {
+        "type": [
+          "single",
+          "multiple",
+          "range"
+        ],
+        "format": [
+          "default",
+          "suffix",
+          "prefix&suffix"
+        ],
+        "timePicker": [
+          "false",
+          "true"
+        ],
+        "switchMode": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [],
+      "notes": "★ 日期区间选择用 type=range，不要自己拼两个 DateTimePicker。"
+    },
+    "Upload 上传": {
+      "id": "27514:31597",
+      "page": "Upload 上传",
+      "variants": 4,
+      "fits": "已上传文件的列表展示（List）/ 网格（Grid）",
+      "notFor": "★ 没有「上传按钮 + 拖拽区」的样式，需要用 Upload 的 Grid/List 变体 + 额外按钮拼，或标缺口",
+      "dims": {
+        "uploaded": [
+          "false",
+          "true"
+        ],
+        "theme": [
+          "List",
+          "Grid"
+        ]
+      },
+      "textProps": [],
+      "notes": "只有 4 个变体，能力很有限。需要「点击上传区」时要评估是否算缺口。"
+    },
+    "Progress 进度条": {
+      "id": "27306:20607",
+      "page": "Progress 进度条",
+      "variants": 40,
+      "fits": "进度展示",
+      "notFor": "步骤流程（用 Steps）",
+      "dims": {
+        "theme": [
+          "line",
+          "plump",
+          "circle",
+          "micro",
+          "button"
+        ],
+        "status": [
+          "active",
+          "success",
+          "warning",
+          "error"
+        ],
+        "label": [
+          "true",
+          "false"
+        ]
+      },
+      "textProps": [
+        "labelText#27306:0"
+      ]
+    },
+    "Loading 加载": {
+      "id": "26786:12858",
+      "page": "Loading 加载",
+      "variants": 22,
+      "fits": "区域加载中",
+      "notFor": "全屏加载（用 Toast theme=loading）",
+      "dims": {
+        "size": [
+          "24px small",
+          "28px medium",
+          "32px large"
+        ],
+        "theme": [
+          "circular",
+          "dots",
+          "spinner",
+          "-"
+        ],
+        "indicator": [
+          "true",
+          "false"
+        ],
+        "text": [
+          "true",
+          "false"
+        ],
+        "layout": [
+          "horizontal",
+          "vertical",
+          "-"
+        ]
+      },
+      "textProps": [
+        "textContent#26799:0"
+      ]
+    },
+    "Empty 空状态": {
+      "id": "27236:23128",
+      "page": "Empty 空状态",
+      "variants": 8,
+      "fits": "列表无数据",
+      "notFor": "加载中（用 Skeleton/Loading）、出错（用 Result）",
+      "dims": {
+        "description": [
+          "true",
+          "false"
+        ],
+        "action": [
+          "false",
+          "true"
+        ],
+        "image": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": []
+    },
+    "Result 结果": {
+      "id": "26577:6004",
+      "page": "Result 结果",
+      "variants": 20,
+      "fits": "操作结果页：提交成功、支付失败",
+      "notFor": "轻提示（用 Toast）",
+      "dims": {
+        "theme": [
+          "custom",
+          "success",
+          "error",
+          "warning",
+          "default"
+        ],
+        "title": [
+          "false",
+          "true"
+        ],
+        "description": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": []
+    },
+    "Skeleton 骨架屏": {
+      "id": "27306:20853",
+      "page": "Skeleton 骨架屏",
+      "variants": 14,
+      "fits": "首屏加载占位",
+      "notFor": "局部刷新（用 Loading）",
+      "dims": {
+        "theme": [
+          "text",
+          "paragraph",
+          "avatar",
+          "image",
+          "image & text",
+          "cell",
+          "grid"
+        ],
+        "animation": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": []
+    },
+    "Grid 宫格": {
+      "id": "27261:20453",
+      "page": "Grid 宫格",
+      "variants": 32,
+      "fits": "功能入口九宫格",
+      "notFor": "列表（用 Cell）",
+      "dims": {
+        "align": [
+          "center",
+          "left(only 2columns)"
+        ],
+        "border": [
+          "false",
+          "true"
+        ],
+        "column": [
+          "2 columns",
+          "3 columns",
+          "4 columns",
+          "5 columns"
+        ],
+        "row": [
+          "1 row",
+          "2 rows"
+        ],
+        "theme": [
+          "default",
+          "card"
+        ]
+      },
+      "textProps": []
+    },
+    "Collapse 折叠面板": {
+      "id": "27716:30544",
+      "page": "Collapse 折叠面板",
+      "variants": 16,
+      "fits": "可展开分组的详情",
+      "notFor": "选项卡切换（用 Tabs）",
+      "dims": {
+        "expand": [
+          "false",
+          "true"
+        ],
+        "header right content": [
+          "true",
+          "false"
+        ],
+        "disabled": [
+          "false",
+          "true"
+        ],
+        "expandicon": [
+          "true",
+          "false"
+        ]
+      },
+      "textProps": [
+        "titleText#27800:147",
+        "contentText#27800:181",
+        "actionText#27800:164"
+      ]
+    },
+    "Divider 分割线": {
+      "id": "26625:6299",
+      "page": "Divider 分割线",
+      "variants": 10,
+      "fits": "内容分块",
+      "notFor": "列表行之间的细线（由组件自带 bordered 控制）",
+      "dims": {
+        "dashed": [
+          "false",
+          "true"
+        ],
+        "align": [
+          "none",
+          "left",
+          "center",
+          "right"
+        ],
+        "layout": [
+          "horizontal",
+          "vertical"
+        ],
+        "content": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": []
+    },
+    "Link 链接": {
+      "id": "26513:5831",
+      "page": "Link 链接",
+      "variants": 270,
+      "fits": "文字跳转",
+      "notFor": "按钮型操作（用 Button variant=text）",
+      "dims": {
+        "size": [
+          "small",
+          "medium",
+          "large"
+        ],
+        "theme": [
+          "primary",
+          "default",
+          "warning",
+          "success",
+          "danger"
+        ],
+        "state": [
+          "normal",
+          "active"
+        ],
+        "prefixIcon": [
+          "false",
+          "true"
+        ],
+        "suffixIcon": [
+          "false",
+          "true"
+        ],
+        "underline": [
+          "false",
+          "true"
+        ],
+        "disabled": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "Text#26599:271"
+      ]
+    },
+    "Fab 悬浮按钮": {
+      "id": "26616:6104",
+      "page": "Fab 悬浮按钮",
+      "variants": 64,
+      "fits": "页面上的主操作悬浮按钮",
+      "notFor": "底部固定操作栏（用 Button 组合）",
+      "dims": {
+        "size": [
+          "large",
+          "medium",
+          "small",
+          "extraSmall"
+        ],
+        "theme": [
+          "primary",
+          "light",
+          "default",
+          "danger"
+        ],
+        "shape": [
+          "circle",
+          "round",
+          "square",
+          "rectangle"
+        ],
+        "text": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "textContent#26616:65"
+      ]
+    },
+    "Stepper 步进器": {
+      "id": "26668:6699",
+      "page": "Stepper 步进器",
+      "variants": 27,
+      "fits": "数量加减",
+      "notFor": "滑动取值（用 Slider）",
+      "dims": {
+        "size": [
+          "small",
+          "medium",
+          "large"
+        ],
+        "disabled": [
+          "false",
+          "true"
+        ],
+        "theme": [
+          "normal",
+          "outline",
+          "filled"
+        ],
+        "press": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "text#26668:0"
+      ]
+    },
+    "Slider 滑动选择器": {
+      "id": "27065:14458",
+      "page": "Slider 滑动选择器",
+      "variants": 32,
+      "fits": "区间取值、音量亮度",
+      "notFor": "精确数值输入（用 Stepper/Input）",
+      "dims": {
+        "theme": [
+          "default",
+          "capsule"
+        ],
+        "range": [
+          "false",
+          "true"
+        ],
+        "marks": [
+          "false",
+          "true"
+        ],
+        "show-extreme": [
+          "false",
+          "true"
+        ],
+        "label": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": []
+    },
+    "Rate 评分": {
+      "id": "26760:11293",
+      "page": "Rate 评分",
+      "variants": 108,
+      "fits": "星级评分",
+      "notFor": "满意度选项（用 CheckTag/Radio）",
+      "dims": {
+        "count": [
+          "3",
+          "4",
+          "5"
+        ],
+        "size": [
+          "20px",
+          "24px"
+        ],
+        "rate": [
+          "0point",
+          "0.5points",
+          "1.0points",
+          "1.5points",
+          "2.0points",
+          "2.5points",
+          "3.0points",
+          "3.5points",
+          "4.0points",
+          "4.5points",
+          "5.0points"
+        ],
+        "icon": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": []
+    },
+    "CountDown 倒计时": {
+      "id": "27236:22515",
+      "page": "CountDown 倒计时",
+      "variants": 96,
+      "fits": "限时倒计时",
+      "notFor": "时间展示（用普通文本）",
+      "dims": {
+        "size": [
+          "small",
+          "medium",
+          "large"
+        ],
+        "theme": [
+          "default",
+          "square",
+          "round",
+          "hightlight"
+        ],
+        "format": [
+          "HH:mm:ss",
+          "HH:mm:ss:SSS",
+          "HH:mm",
+          "DD:HH:mm"
+        ],
+        "split-with-unit": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "hourText#27236:0",
+        "minuteText#27236:97",
+        "secondText#27236:194",
+        "dayText#27236:388",
+        "millisecondText#27236:291"
+      ]
+    },
+    "Image 图片": {
+      "id": "27283:20413",
+      "page": "Image 图片",
+      "variants": 10,
+      "fits": "带固定比例的图片位",
+      "notFor": "头像（用 Avatar）",
+      "dims": {
+        "aspect ratio": [
+          "1:1",
+          "4:3",
+          "3:2",
+          "16:9",
+          "2:1",
+          "21:9",
+          "3:4",
+          "2:3",
+          "1.618:1",
+          "1:1.618"
+        ]
+      },
+      "textProps": []
+    },
+    "ImageViewer 图片预览": {
+      "id": "27275:20399",
+      "page": "ImageViewer 图片预览",
+      "variants": 4,
+      "fits": "点击图片全屏预览",
+      "notFor": "图片列表（用 Upload/Grid）",
+      "dims": {
+        "delete-btn": [
+          "false",
+          "true"
+        ],
+        "close-btn": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": []
+    },
+    "QRCode 二维码": {
+      "id": "46017:4955",
+      "page": "QRCode 二维码",
+      "variants": 5,
+      "fits": "二维码展示",
+      "notFor": "条形码",
+      "dims": {
+        "status": [
+          "active",
+          "expired",
+          "loading",
+          "scanned"
+        ],
+        "logo": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": []
+    },
+    "Footer 页脚": {
+      "id": "27236:23520",
+      "page": "Footer 页脚",
+      "variants": 6,
+      "fits": "页面底部版权信息",
+      "notFor": "底部操作栏（用 Button 组合）",
+      "dims": {
+        "copyright": [
+          "true",
+          "false"
+        ],
+        "logo": [
+          "false",
+          "true"
+        ],
+        "link": [
+          "true",
+          "false"
+        ]
+      },
+      "textProps": []
+    },
+    "SwipeCell 滑动操作": {
+      "id": "27450:26592",
+      "page": "SwipeCell 滑动操作",
+      "variants": 20,
+      "fits": "列表项左滑出操作按钮",
+      "notFor": "长按菜单（用 ActionSheet）",
+      "dims": {
+        "placement": [
+          "left",
+          "right"
+        ],
+        "layout": [
+          "n/a",
+          "horizontal",
+          "vertical"
+        ],
+        "item": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "icon": [
+          "false",
+          "true"
+        ],
+        "text": [
+          "true",
+          "false"
+        ]
+      },
+      "textProps": [
+        "actionText#27591:0"
+      ]
+    },
+    "BackTop 返回顶部": {
+      "id": "26631:6366",
+      "page": "BackTop 返回顶部",
+      "variants": 12,
+      "fits": "长列表回到顶部",
+      "notFor": "固定操作按钮（用 Fab）",
+      "dims": {
+        "theme": [
+          "round",
+          "round-dark",
+          "half-round",
+          "half-round-dark"
+        ],
+        "icon": [
+          "true",
+          "false"
+        ],
+        "text": [
+          "true",
+          "false"
+        ]
+      },
+      "textProps": [
+        "half-text#26631:26"
+      ]
+    },
+    "Drawer 抽屉": {
+      "id": "27361:21695",
+      "page": "Drawer 抽屉",
+      "variants": 32,
+      "fits": "侧边滑出的面板",
+      "notFor": "底部弹出（用 ActionSheet/Popup）",
+      "dims": {
+        "showOverlay": [
+          "true",
+          "false"
+        ],
+        "placement": [
+          "left",
+          "right"
+        ],
+        "title": [
+          "false",
+          "true"
+        ],
+        "prefixIcon": [
+          "true",
+          "false"
+        ],
+        "footer": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": []
+    },
+    "SideBar 侧边栏": {
+      "id": "27264:20884",
+      "page": "SideBar 侧边栏",
+      "variants": 4,
+      "fits": "左右分栏的侧边导航",
+      "notFor": "顶部导航（用 Tabs/NavBar）",
+      "dims": {
+        "theme": [
+          "line",
+          "tag",
+          "line,icon=false"
+        ],
+        "icon": [
+          "true",
+          "false"
+        ]
+      },
+      "textProps": []
+    },
+    "Indexes 索引": {
+      "id": "27366:23616",
+      "page": "Indexes 索引",
+      "variants": 8,
+      "fits": "通讯录、城市列表的字母索引",
+      "notFor": "普通分组标题",
+      "dims": {
+        "type": [
+          "a-z",
+          "number"
+        ],
+        "theme": [
+          "normal",
+          "capsule"
+        ],
+        "state": [
+          "default",
+          "active"
+        ]
+      },
+      "textProps": []
+    },
+    "Cascader 级联选择器": {
+      "id": "27500:27380",
+      "page": "Cascader 级联选择器",
+      "variants": 32,
+      "fits": "省市区三级联动",
+      "notFor": "单列选择（用 Picker）",
+      "dims": {
+        "theme": [
+          "step",
+          "tab"
+        ],
+        "step": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "subtitle": [
+          "false",
+          "true"
+        ],
+        "close-btn": [
+          "true",
+          "false"
+        ]
+      },
+      "textProps": []
+    },
+    "TreeSelect 树形选择器": {
+      "id": "27387:23983",
+      "page": "TreeSelect 树形选择器",
+      "variants": 2,
+      "fits": "层级数据选择：部门、分类",
+      "notFor": "平铺列表",
+      "dims": {
+        "column": [
+          "2 columns",
+          "3 columns"
+        ]
+      },
+      "textProps": []
+    },
+    "DropdownMenu 下拉菜单": {
+      "id": "27437:27174",
+      "page": "DropdownMenu 下拉菜单",
+      "variants": 16,
+      "fits": "列表页顶部筛选下拉",
+      "notFor": "页面内 Tab 切换（用 Tabs）",
+      "dims": {
+        "expand": [
+          "false",
+          "true"
+        ],
+        "multiple": [
+          "false",
+          "true"
+        ],
+        "menuItem": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "disabled": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": []
+    },
+    "InputPassword 密码输入框": {
+      "id": "27424:24097",
+      "page": "Input 输入框",
+      "variants": 54,
+      "fits": "密码输入（带显隐切换）",
+      "notFor": "普通文本（用 Input）",
+      "dims": {
+        "layout": [
+          "horizontal",
+          "vertical",
+          "n/a"
+        ],
+        "label": [
+          "false",
+          "true"
+        ],
+        "align": [
+          "left",
+          "right",
+          "center"
+        ],
+        "tips": [
+          "false",
+          "true"
+        ],
+        "disable": [
+          "false",
+          "true"
+        ],
+        "filled": [
+          "false",
+          "true"
+        ]
+      },
+      "textProps": [
+        "placeholderText#28342:2410",
+        "tipsText#28342:2537"
+      ]
+    },
+    "ColorPicker 颜色选择器": {
+      "id": "44552:14235",
+      "page": "ColorPicker 颜色选择器",
+      "variants": 2,
+      "fits": "取色、配色",
+      "notFor": "预定义色板选择（用 CheckTag）",
+      "dims": {
+        "type": [
+          "base",
+          "multiple"
+        ]
+      },
+      "textProps": []
+    }
+  },
+  "icons": {
+    "id": "26142:14112",
+    "page": "Icon 图标",
+    "total": 2364,
+    "outline": {
+      "frame": "Icons",
+      "count": 1334
+    },
+    "filled": {
+      "frame": "Icons-filled",
+      "count": 1030
+    },
+    "sizeNote": "2357 个是 16×16，仅 6 个 24×24。需要更大尺寸时在代码里用 size 属性，图标是矢量不会糊；Figma 里用 rescale 放大。",
+    "naming": "<主体>[-<修饰>][-<状态>]，全小写 kebab-case，填充版加 -filled 后缀",
+    "categories": {
+      "箭头": 85,
+      "行动": 152,
+      "智能": 38,
+      "警报": 15,
+      "沟通": 19,
+      "开发": 22,
+      "图表": 36,
+      "设备": 71,
+      "文档": 84,
+      "食品": 54,
+      "天气": 29,
+      "建筑": 103,
+      "字母": 26,
+      "文件": 96,
+      "图片": 36,
+      "地图": 51,
+      "表情符号": 47,
+      "手势": 33,
+      "数学": 33,
+      "系统": 48,
+      "用户": 44,
+      "媒体": 66,
+      "设计": 43,
+      "品牌": 39,
+      "数字": 24,
+      "组件": 40
+    },
+    "byTask": {
+      "新增": [
+        "add",
+        "add-circle",
+        "add-rectangle",
+        "plus"
+      ],
+      "关闭取消": [
+        "close",
+        "close-circle",
+        "close-rectangle"
+      ],
+      "删除": [
+        "delete",
+        "delete-1",
+        "remove",
+        "minus",
+        "minus-circle"
+      ],
+      "编辑": [
+        "edit",
+        "edit-1",
+        "edit-2",
+        "pen"
+      ],
+      "搜索": [
+        "search",
+        "zoom-in",
+        "zoom-out"
+      ],
+      "筛选排序": [
+        "filter",
+        "filter-1",
+        "filter-2",
+        "filter-3",
+        "filter-sort",
+        "filter-clear"
+      ],
+      "更多菜单": [
+        "more",
+        "ellipsis",
+        "menu",
+        "menu-fold",
+        "menu-unfold"
+      ],
+      "导航箭头": [
+        "chevron-left",
+        "chevron-right",
+        "chevron-up",
+        "chevron-down",
+        "arrow-left",
+        "arrow-right"
+      ],
+      "首页": [
+        "home"
+      ],
+      "成功": [
+        "check",
+        "check-circle",
+        "check-double"
+      ],
+      "失败": [
+        "error",
+        "error-circle",
+        "error-triangle"
+      ],
+      "警告提示": [
+        "info-circle",
+        "help-circle",
+        "help"
+      ],
+      "加载": [
+        "loading",
+        "refresh"
+      ],
+      "上传下载": [
+        "upload",
+        "upload-1",
+        "download",
+        "download-1",
+        "download-2",
+        "import",
+        "export"
+      ],
+      "分享复制": [
+        "share",
+        "share-1",
+        "copy",
+        "paste"
+      ],
+      "用户": [
+        "user",
+        "user-add",
+        "user-setting",
+        "user-list",
+        "user-visible"
+      ],
+      "时间日期": [
+        "time",
+        "calendar",
+        "calendar-1",
+        "calendar-2",
+        "calendar-3"
+      ],
+      "位置": [
+        "location",
+        "location-1",
+        "map",
+        "map-marked",
+        "map-location"
+      ],
+      "金额支付": [
+        "wallet",
+        "card",
+        "money-circle",
+        "currency-exchange"
+      ],
+      "通讯": [
+        "chat",
+        "chat-message",
+        "address-book"
+      ],
+      "扫码": [
+        "scan",
+        "qrcode"
+      ],
+      "设置": [
+        "setting",
+        "setting-1"
+      ],
+      "查看": [
+        "view-module",
+        "view-list",
+        "view-column",
+        "browse"
+      ],
+      "通知": [
+        "notification"
+      ]
+    },
+    "fileTypeMap": {
+      ".png": "file-image",
+      ".jpg": "file-image",
+      ".jpeg": "file-image",
+      ".gif": "file-image",
+      ".webp": "file-image",
+      ".pdf": "file-pdf",
+      ".doc": "file-word",
+      ".docx": "file-word",
+      ".xls": "file-excel",
+      ".xlsx": "file-excel",
+      ".ppt": "file-powerpoint",
+      ".pptx": "file-powerpoint",
+      ".zip": "file-zip",
+      ".rar": "file-zip",
+      ".7z": "file-zip",
+      ".txt": "file-txt",
+      ".md": "file-txt",
+      ".csv": "file-csv",
+      "_default": "file"
+    },
+    "fileIcons": [
+      "file",
+      "file-pdf",
+      "file-image",
+      "file-word",
+      "file-excel",
+      "file-powerpoint",
+      "file-zip",
+      "file-txt",
+      "file-csv",
+      "file-attachment"
+    ],
+    "vue": {
+      "fullImport": "<t-icon name=\"add\" size=\"24px\" color=\"var(--td-success-color)\" />",
+      "onDemand": "import { AddIcon, FilePdfIcon } from \"tdesign-icons-vue-next\"",
+      "nameConversion": "kebab-case -> PascalCase + Icon 后缀：file-pdf -> FilePdfIcon, check-circle -> CheckCircleIcon",
+      "props": {
+        "name": "String 图标名（全量引入时）",
+        "size": "String|Number 16/\"24px\"/\"1.5em\"/\"small\"",
+        "color": "String 颜色",
+        "spin": "Boolean 旋转动画"
+      }
+    },
+    "forbidden": [
+      "自己画 SVG <path>",
+      "用 emoji（🚀 ⚡ ✨ 📄）",
+      "用 Unicode 符号（▢ ◎ ▤ ✕）",
+      "猜图标名（icon-plus / icon_delete）",
+      "同一页面混用线条版和填充版"
+    ],
+    "notFoundProcess": "换同义词再搜 -> 看分类对不对 -> 还是没有就标 🚧 写进 UI-REQUEST.md"
+  }
+}
