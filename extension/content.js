@@ -949,12 +949,22 @@
     var issues = [];
 
     var inputCount = (html.match(/<input|<select|<textarea/gi) || []).length;
-    var tableCount = (html.match(/<table/gi) || []).length;
+
+    // 表格要看三种形态：
+    //   1. 原生 <table>
+    //   2. Element UI 虚拟表格 .el-table（div 拼的）
+    //   3. Ant Design .ant-table
+    var hasNativeTable = /<table[\s>]/i.test(html);
+    var hasDivTable = /class="[^"]*(el-table|ant-table|van-table|t-table)/i.test(html);
+    var hasRoleTable = /role="table"/i.test(html);
+    var tableInHtml = hasNativeTable || hasDivTable || hasRoleTable;
+
     var visibleForms = (analysis.forms || []).filter(function (f) { return !f.hidden; });
 
     // 判定是表单页，但 HTML 里没表单元素
     if ((analysis.primary.primary === 'form' ||
-         analysis.primary.primary === 'form-with-subtables') &&
+         analysis.primary.primary === 'form-with-subtables' ||
+         analysis.primary.primary === 'dialog-form') &&
         inputCount === 0 && visibleForms.length > 0) {
       issues.push(
         '判定为表单页（' + visibleForms.length + ' 个字段），' +
@@ -963,11 +973,10 @@
       );
     }
 
-    // 提取到表格但 HTML 里没有
-    if ((analysis.tables || []).length > 0 && tableCount === 0) {
+    // 提取到表格但 HTML 里也没有（任一形态都算）
+    if ((analysis.tables || []).length > 0 && !tableInHtml) {
       issues.push(
-        '提取到 ' + analysis.tables.length + ' 个表格，但 HTML 里没有 <table> —— ' +
-        '表格可能在 iframe 里或渲染方式不是 table 标签'
+        '提取到 ' + analysis.tables.length + ' 个表格，但 HTML 里找不到表格结构'
       );
     }
 

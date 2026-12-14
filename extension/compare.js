@@ -347,11 +347,11 @@
       return;
     }
 
-    // 有提取质量问题先提醒一次（不阻断，但要让用户知道）
-    if (state.page && state.page.issues && state.page.issues.length && !state.warnedIssues) {
-      state.warnedIssues = true;
-      toast('注意：' + state.page.issues[0] + '\n\n再点一次即可继续生成', 'error');
-      return;
+    // 有提取质量问题：只提示，不阻断生成。
+    // 之前是「第一次点击只弹警告、要点两次」—— 用户根本不知道，
+    // 以为按钮坏了。现在改成照常生成，警告显示在底栏和抽屉里。
+    if (state.page && state.page.issues && state.page.issues.length) {
+      toast('提示：' + state.page.issues[0] + '\n（已继续生成）', 'error');
     }
 
     state.generating = true;
@@ -368,6 +368,8 @@
     $('btnStop').hidden = false;
     $('btnStop').disabled = false;
     $('cmpProgress').hidden = false;
+    $('resultError').hidden = true;      // 清掉上次的错误
+    $('resultEmpty').hidden = true;
     $('cmpProgress').classList.remove('cmp-progress--done');
     $('progressFill').style.width = '0%';
     $('progressPercent').textContent = '0%';
@@ -412,13 +414,53 @@
         if (!state.generating) $('cmpProgress').hidden = true;
       }, 1500);
     } catch (e) {
-      toast(e.message, 'error');
+      showResultError(e.message);
       $('cmpProgress').hidden = true;
     } finally {
       state.generating = false;
       $('btnGenerate').disabled = false;
       $('btnGenerateText').textContent = '重新生成';
       $('btnStop').hidden = true;
+    }
+  }
+
+  /**
+   * 在右栏显示持久错误（不会自动消失）
+   *
+   * 为什么不用 toast：
+   *   生成失败时错误信息往往很长（HTTP 状态、API 返回、网络问题），
+   *   toast 5 秒就没了，用户来不及看，也不知道发生了什么。
+   */
+  function showResultError(msg) {
+    $('resultEmpty').hidden = true;
+    $('resultError').hidden = false;
+
+    // 根据错误内容给个更明确的标题
+    var title = '生成失败';
+    if (/API Key|未配置/i.test(msg)) title = '还没配置 API Key';
+    else if (/HTTP 401|401/.test(msg)) title = 'API Key 无效或已过期';
+    else if (/HTTP 429|429/.test(msg)) title = '请求太频繁，或被限流了';
+    else if (/HTTP 5\d\d/.test(msg)) title = 'AI 服务端出错，稍后重试';
+    else if (/timeout|超时/i.test(msg)) title = '请求超时';
+    else if (/Failed to fetch|network/i.test(msg)) title = '网络连不上';
+    else if (/不支持图片|vision/i.test(msg)) title = '模型不支持图片输入';
+
+    $('resultErrorTitle').textContent = title;
+    $('resultErrorMsg').textContent = msg;
+
+    // 配置类错误，给个直达设置的按钮
+    if (/API Key|未配置|401/i.test(msg)) {
+      $('btnRetry').querySelector('span:last-child').textContent = '去设置';
+      $('btnRetry').onclick = function () {
+        $('resultError').hidden = true;
+        openSettings();
+      };
+    } else {
+      $('btnRetry').querySelector('span:last-child').textContent = '重试';
+      $('btnRetry').onclick = function () {
+        $('resultError').hidden = true;
+        generate();
+      };
     }
   }
 

@@ -137,6 +137,20 @@
         <div class="cmp-empty__icon"><span data-icon="template" data-size="40"></span></div>
         <div class="cmp-empty__text">确认左边提取齐全后，点「生成移动端页面」</div>
       </div>
+      <!-- 生成失败：持久显示，不会自动消失 -->
+      <div class="cmp-result-error" id="resultError" hidden>
+        <div class="cmp-result-error__icon">
+          <span data-icon="error-circle-filled" data-size="32"></span>
+        </div>
+        <div class="cmp-result-error__title" id="resultErrorTitle">生成失败</div>
+        <div class="cmp-result-error__msg" id="resultErrorMsg"></div>
+        <button class="t-button t-button--outline t-button--size-medium" id="btnRetry">
+          <span class="t-button__content">
+            <span data-icon="refresh" data-size="14"></span>
+            <span>重试</span>
+          </span>
+        </button>
+      </div>
     </div>
   </section>
 </main>

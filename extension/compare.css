@@ -563,6 +563,42 @@ body.cmp {
   to   { transform: translate(-50%, 0); opacity: 1; }
 }
 
+/* 生成失败：占满右栏，持久显示 */
+.cmp-result-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px 24px;
+  text-align: center;
+  background: var(--td-bg-color-page);
+  animation: fadeIn var(--dur-base) var(--ease-out);
+  z-index: 5;
+}
+.cmp-result-error__icon { color: var(--td-error-color); }
+.cmp-result-error__title {
+  font-size: 14px;
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-text-color-primary);
+}
+.cmp-result-error__msg {
+  max-width: 420px;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--td-text-color-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: left;
+  max-height: 300px;
+  overflow: auto;
+  padding: 10px 12px;
+  background: var(--td-error-color-light);
+  border-radius: var(--td-radius-medium);
+}
+
 /* 抽屉里的字段列表复用 popup.css 的样式，这里略调 */
 .cmp-drawer .field-list { max-height: none; }
 
