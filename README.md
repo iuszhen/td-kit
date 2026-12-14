@@ -1,9 +1,11 @@
 # TDesign AI Kit
 
+`v0.1.0` · 2026-12-14
+
 给 AI 读的 TDesign 移动端页面生成工具包。
 
 > **不依赖 Figma。** 拷走文件夹就能用，产品和前端不需要有你的 Figma 权限。
-> 详见 [DEPENDENCIES.md](./DEPENDENCIES.md)。
+> 详见 [DEPENDENCIES.md](./DEPENDENCIES.md)。变更记录见 [CHANGELOG.md](./CHANGELOG.md)。
 
 **读完这个文件夹后，AI 应该能：**
 1. 用 TDesign 真实存在的组件和设计变量，产出可交互 HTML 原型 + Vue 代码
