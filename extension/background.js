@@ -623,7 +623,11 @@ async function runGenerate(task, tabId, options) {
       vue: parsed.vue,
       uirequest: parsed.uirequest,
       summary: parsed.summary,
-      raw: fullText
+      raw: fullText,
+      // 实际发给 AI 的 user 内容（用于界面核对）
+      // 可能是几万字，只保留前 12000 字符给界面展示
+      sentUserPrefix: finalUser.slice(0, 12000),
+      sentUserLength: finalUser.length
     },
     meta: prompt.meta
   };

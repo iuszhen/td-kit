@@ -875,6 +875,9 @@
     // 校验：判定结果和 HTML 是否对得上
     const issues = validateExtraction({ primary: primary, forms: forms, tables: tables }, html);
 
+    // 快照用的也是同一份 html —— 保证「看到的」和「AI 收到的」一致
+    // 之前是两条路径各算一遍，可能出现不一致
+
     // 结构化摘要（给 AI 看「这是什么页面」）
     const summary = buildSummary({
       pageType: pageType,
@@ -1083,7 +1086,9 @@
   chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     // 探活：对比视图用它判断 content script 注入没
     if (msg.action === 'ping') {
-      sendResponse({ ok: true, v: 2 });
+      // 统一返回格式：ok + injected 都要有，
+      // background 用 injected 判断，compare 用 ok 判断
+      sendResponse({ ok: true, injected: true, v: 2 });
       return true;
     }
 
@@ -1121,11 +1126,6 @@
       } catch (e) {
         sendResponse({ ok: false, error: e.message, stack: e.stack });
       }
-      return true;
-    }
-
-    if (msg.action === 'ping') {
-      sendResponse({ ok: true, injected: true });
       return true;
     }
   });

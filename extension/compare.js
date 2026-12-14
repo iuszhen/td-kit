@@ -345,6 +345,11 @@
     state.generating = true;
     state.taskId = null;
     state.result = null;
+    state.renderedHtml = '';
+    if (state.resultBlobUrl) {
+      URL.revokeObjectURL(state.resultBlobUrl);
+      state.resultBlobUrl = null;
+    }
 
     $('btnGenerate').disabled = true;
     $('btnGenerateText').textContent = '生成中…';
@@ -410,23 +415,46 @@
 
     $('resultEmpty').hidden = true;
 
-    if (r.html) {
-      $('resultFrame').srcdoc = r.html;
-    } else if (r.vue) {
-      // 只有 Vue 时给个提示
-      $('resultFrame').srcdoc =
-        '<div style="padding:40px 20px;font-family:-apple-system,sans-serif;color:#999;text-align:center;line-height:1.8;font-size:13px">' +
-        '本次只生成了 Vue 代码，没有可预览的 HTML<br><br>' +
-        '点右上角「.vue」下载代码</div>';
+    // 用 blob URL，不用 srcdoc。
+    // srcdoc 在内容较长（>512KB）或含特殊字符时会静默失败，
+    // 表现就是「预览和下载的不一样」。
+    if (state.resultBlobUrl) {
+      URL.revokeObjectURL(state.resultBlobUrl);
+      state.resultBlobUrl = null;
     }
 
-    $('resultFrame').hidden = false;
+    var htmlToShow = r.html;
+    if (!htmlToShow && r.vue) {
+      htmlToShow =
+        '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>' +
+        '<div style="padding:40px 20px;font-family:-apple-system,sans-serif;color:#999;text-align:center;line-height:1.8;font-size:13px">' +
+        '本次只生成了 Vue 代码，没有可预览的 HTML<br><br>点右上角「.vue」下载代码</div></body></html>';
+    }
+
+    if (htmlToShow) {
+      var blob = new Blob([htmlToShow], { type: 'text/html;charset=utf-8' });
+      state.resultBlobUrl = URL.createObjectURL(blob);
+      $('resultFrame').src = state.resultBlobUrl;
+      $('resultFrame').hidden = false;
+    }
 
     // 按钮
     $('btnDownloadHtml').hidden = !r.html;
     $('btnDownloadVue').hidden = !r.vue;
     $('btnCopy').hidden = false;
     $('btnNewTab').hidden = !r.html;
+
+    // 记录实际渲染的内容，下载时用同一份，保证一致
+    state.renderedHtml = r.html || '';
+
+    // 填充「发给 AI」Tab
+    if (r.sentUserPrefix) {
+      var head = '【共 ' + (r.sentUserLength || 0).toLocaleString() + ' 字符，这里显示前 ' +
+        r.sentUserPrefix.length.toLocaleString() + '】\n\n';
+      $('drawerPayloadText').textContent = head + r.sentUserPrefix;
+    } else {
+      $('drawerPayloadText').textContent = '（本次没有记录发送内容）';
+    }
 
     toast('生成完成', 'ok');
   }
@@ -458,8 +486,9 @@
      ========================================================================== */
 
   async function downloadHtml() {
-    if (!state.result || !state.result.result.html) return;
-    var blob = new Blob([state.result.result.html], { type: 'text/html;charset=utf-8' });
+    var html = state.renderedHtml || (state.result && state.result.result.html);
+    if (!html) return;
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     await chrome.downloads.download({
       url: url,
@@ -491,7 +520,8 @@
   async function copyResult() {
     if (!state.result) return;
     var r = state.result.result;
-    var text = r.html || r.vue || '';
+    // 优先复制的就是预览里显示的那份
+    var text = state.renderedHtml || r.html || r.vue || '';
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
@@ -502,8 +532,9 @@
   }
 
   function openResultInTab() {
-    if (!state.result || !state.result.result.html) return;
-    var blob = new Blob([state.result.result.html], { type: 'text/html;charset=utf-8' });
+    var html = state.renderedHtml || (state.result && state.result.result.html);
+    if (!html) return;
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     window.open(URL.createObjectURL(blob), '_blank');
   }
 
@@ -642,14 +673,15 @@
     document.querySelectorAll('.cmp-drawer__tabs .inspect__tab').forEach(function (tab) {
       tab.addEventListener('click', function () {
         var name = this.getAttribute('data-inspect');
-        document.querySelectorAll('.cmp-drawer__tabs .inspect__tab').forEach(function (t) {
-          t.classList.toggle('inspect__tab--active', t === this);
-        }, this);
-        $('drawerSummary').hidden = name !== 'summary';
-        $('drawerFields').hidden = name !== 'fields';
-        $('drawerTables').hidden = name !== 'tables';
-      });
+      document.querySelectorAll('.cmp-drawer__tabs .inspect__tab').forEach(function (t) {
+        t.classList.toggle('inspect__tab--active', t === this);
+      }, this);
+      $('drawerSummary').hidden = name !== 'summary';
+      $('drawerFields').hidden = name !== 'fields';
+      $('drawerTables').hidden = name !== 'tables';
+      $('drawerPayload').hidden = name !== 'payload';
     });
+  });
 
     // 设置
     $('btnSettings').addEventListener('click', openSettings);

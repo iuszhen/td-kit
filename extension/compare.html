@@ -163,11 +163,19 @@
     <button class="inspect__tab inspect__tab--active" data-inspect="summary">结构</button>
     <button class="inspect__tab" data-inspect="fields">字段</button>
     <button class="inspect__tab" data-inspect="tables">表格</button>
+    <button class="inspect__tab" data-inspect="payload">发给 AI</button>
   </div>
   <div class="cmp-drawer__body">
     <div id="drawerSummary"><pre class="inspect__text" id="drawerSummaryText"></pre></div>
     <div id="drawerFields" hidden></div>
     <div id="drawerTables" hidden></div>
+    <div id="drawerPayload" hidden>
+      <div class="cmp-payload__hint">
+        下面是拼好提示词后，实际发给 AI 的内容（截取前 8000 字符）。
+        如果这里看到的和你左边页面对不上，说明提取有问题。
+      </div>
+      <pre class="inspect__text" id="drawerPayloadText"></pre>
+    </div>
   </div>
 </aside>
 <div class="cmp-drawer-mask" id="drawerMask" hidden></div>
