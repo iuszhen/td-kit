@@ -880,6 +880,31 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     return true;
   }
 
+  if (msg.action === 'openCompare') {
+    var q = msg.tabId ? '?tabId=' + msg.tabId : '';
+    chrome.tabs.create({ url: chrome.runtime.getURL('compare.html' + q) })
+      .then(function (tab) { sendResponse({ ok: true, tabId: tab.id }); })
+      .catch(function (e) { sendResponse({ ok: false, error: e.message }); });
+    return true;
+  }
+
+  if (msg.action === 'getSourceTab') {
+    (async function () {
+      try {
+        // 排除扩展自己的页面
+        var tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+        var tab = tabs.find(function (t) {
+          return t.url && !t.url.startsWith('chrome-extension://') &&
+            !t.url.startsWith('chrome://');
+        });
+        sendResponse({ ok: !!tab, tabId: tab ? tab.id : null });
+      } catch (e) {
+        sendResponse({ ok: false, error: e.message });
+      }
+    })();
+    return true;
+  }
+
   if (msg.action === 'getPanelState') {
     (async function () {
       var st = await loadPanelState();

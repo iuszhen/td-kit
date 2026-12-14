@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>对比视图 · TDesign 移动端转换器</title>
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="compare.css">
+</head>
+<body class="cmp">
+
+<!-- ============ 顶栏 ============ -->
+<header class="cmp-head">
+  <div class="cmp-head__left">
+    <span class="brand-mark">T</span>
+    <div class="cmp-head__title-wrap">
+      <div class="cmp-head__title" id="pageTitle">正在读取页面…</div>
+      <div class="cmp-head__meta" id="pageMeta"></div>
+    </div>
+  </div>
+
+  <div class="cmp-head__center">
+    <div class="cmp-toolbar">
+      <button class="t-button t-button--outline t-button--size-medium" id="btnRefresh" title="重新抓取页面">
+        <span class="t-button__content">
+          <span data-icon="refresh" data-size="15"></span>
+          <span>重新抓取</span>
+        </span>
+      </button>
+
+      <button class="t-button t-button--primary t-button--size-medium" id="btnGenerate">
+        <span class="t-button__content">
+          <span data-icon="download" data-size="15"></span>
+          <span id="btnGenerateText">生成移动端页面</span>
+        </span>
+      </button>
+
+      <button class="t-button t-button--outline t-button--size-medium" id="btnStop" hidden>
+        <span class="t-button__content">
+          <span data-icon="close-circle-filled" data-size="15"></span>
+          <span id="btnStopText">停止</span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <div class="cmp-head__right">
+    <button class="cmp-icon-btn" id="btnInspect" title="查看提取明细">
+      <span data-icon="view-list" data-size="18"></span>
+    </button>
+    <button class="cmp-icon-btn" id="btnSettings" title="API 设置">
+      <span data-icon="setting" data-size="18"></span>
+    </button>
+  </div>
+</header>
+
+<!-- ============ 进度条 ============ -->
+<div class="cmp-progress" id="cmpProgress" hidden>
+  <div class="cmp-progress__bar">
+    <div class="cmp-progress__fill" id="progressFill"></div>
+  </div>
+  <div class="cmp-progress__row">
+    <span class="cmp-progress__stage" id="progressStage">准备中</span>
+    <span class="cmp-progress__detail" id="progressDetail"></span>
+    <span class="cmp-progress__pct" id="progressPercent">0%</span>
+  </div>
+</div>
+
+<!-- ============ 主体：左右分栏 ============ -->
+<main class="cmp-body">
+
+  <!-- 左：PC 快照 -->
+  <section class="cmp-pane cmp-pane--left">
+    <div class="cmp-pane__head">
+      <span class="cmp-pane__label">
+        <span data-icon="desktop" data-size="14"></span>
+        <span>PC 页面快照</span>
+      </span>
+      <span class="cmp-pane__hint" id="snapshotHint"></span>
+      <div class="cmp-pane__actions">
+        <button class="cmp-mini-btn" id="btnSnapshotMode" title="切换快照/原始HTML">
+          <span data-icon="code" data-size="12"></span>
+          <span>源码</span>
+        </button>
+      </div>
+    </div>
+    <div class="cmp-pane__body">
+      <iframe class="cmp-frame" id="snapshotFrame" sandbox="allow-same-origin"></iframe>
+      <pre class="cmp-src" id="snapshotSrc" hidden></pre>
+      <div class="cmp-empty" id="snapshotEmpty" hidden>
+        <div class="cmp-empty__icon"><span data-icon="desktop" data-size="40"></span></div>
+        <div class="cmp-empty__text">还没抓取页面</div>
+        <button class="t-button t-button--outline t-button--size-medium" id="btnRefresh2">
+          <span class="t-button__content">抓取当前页面</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 拖拽分隔条 -->
+  <div class="cmp-splitter" id="splitter"></div>
+
+  <!-- 右：移动端结果 -->
+  <section class="cmp-pane cmp-pane--right">
+    <div class="cmp-pane__head">
+      <span class="cmp-pane__label">
+        <span data-icon="template" data-size="14"></span>
+        <span>移动端预览</span>
+      </span>
+      <div class="cmp-pane__actions">
+        <div class="cmp-device-switch" id="deviceSwitch">
+          <button class="cmp-device" data-w="375" data-h="667" data-active="1">iPhone</button>
+          <button class="cmp-device" data-w="390" data-h="844">大屏</button>
+          <button class="cmp-device" data-w="360" data-h="780">安卓</button>
+        </div>
+        <button class="cmp-mini-btn" id="btnDownloadHtml" hidden>
+          <span data-icon="download" data-size="12"></span>
+          <span>HTML</span>
+        </button>
+        <button class="cmp-mini-btn" id="btnDownloadVue" hidden>
+          <span data-icon="download" data-size="12"></span>
+          <span>.vue</span>
+        </button>
+        <button class="cmp-mini-btn" id="btnCopy" hidden>
+          <span data-icon="copy" data-size="12"></span>
+          <span>复制</span>
+        </button>
+        <button class="cmp-mini-btn" id="btnNewTab" hidden title="新窗口打开">
+          <span data-icon="link" data-size="12"></span>
+        </button>
+      </div>
+    </div>
+    <div class="cmp-pane__body cmp-pane__body--center">
+      <div class="cmp-phone" id="phoneFrame">
+        <iframe class="cmp-phone__screen" id="resultFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+      </div>
+      <div class="cmp-empty" id="resultEmpty">
+        <div class="cmp-empty__icon"><span data-icon="template" data-size="40"></span></div>
+        <div class="cmp-empty__text">确认左边提取齐全后，点「生成移动端页面」</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ 底栏 ============ -->
+<footer class="cmp-foot">
+  <div class="cmp-foot__stats" id="footStats"></div>
+  <div class="cmp-foot__right">
+    <span class="cmp-foot__ver" id="kitVersion"></span>
+    <button class="cmp-foot__link" id="btnInspect2">提取明细</button>
+    <button class="cmp-foot__link" id="btnDownloadKit">下载 kit</button>
+  </div>
+</footer>
+
+<!-- ============ 提取明细抽屉 ============ -->
+<aside class="cmp-drawer" id="drawer" hidden>
+  <div class="cmp-drawer__head">
+    <span class="cmp-drawer__title">提取明细</span>
+    <button class="cmp-drawer__close" id="drawerClose">
+      <span data-icon="close" data-size="16"></span>
+    </button>
+  </div>
+  <div class="cmp-drawer__tabs">
+    <button class="inspect__tab inspect__tab--active" data-inspect="summary">结构</button>
+    <button class="inspect__tab" data-inspect="fields">字段</button>
+    <button class="inspect__tab" data-inspect="tables">表格</button>
+  </div>
+  <div class="cmp-drawer__body">
+    <div id="drawerSummary"><pre class="inspect__text" id="drawerSummaryText"></pre></div>
+    <div id="drawerFields" hidden></div>
+    <div id="drawerTables" hidden></div>
+  </div>
+</aside>
+<div class="cmp-drawer-mask" id="drawerMask" hidden></div>
+
+<!-- ============ 设置对话框 ============ -->
+<div class="cmp-modal" id="settingsModal" hidden>
+  <div class="cmp-modal__box">
+    <div class="cmp-modal__head">
+      <span>API 设置</span>
+      <button class="cmp-drawer__close" id="settingsClose">
+        <span data-icon="close" data-size="16"></span>
+      </button>
+    </div>
+    <div class="cmp-modal__body">
+      <label class="t-input">
+        <div class="t-input__wrap">
+          <span class="t-input__label">API 地址</span>
+          <div class="t-input__content">
+            <input class="t-input__control" id="apiBase" type="text" placeholder="https://api.deepseek.com/v1">
+          </div>
+        </div>
+      </label>
+      <label class="t-input">
+        <div class="t-input__wrap">
+          <span class="t-input__label">API Key</span>
+          <div class="t-input__content">
+            <input class="t-input__control" id="apiKey" type="password" placeholder="sk-...">
+          </div>
+        </div>
+      </label>
+      <label class="t-input">
+        <div class="t-input__wrap">
+          <span class="t-input__label">模型</span>
+          <div class="t-input__content">
+            <input class="t-input__control" id="model" type="text" placeholder="deepseek-flash">
+          </div>
+        </div>
+      </label>
+      <div class="t-input__tips-line">
+        OpenAI 兼容接口。DeepSeek 用 <code>deepseek-flash</code>，也可用 <code>gpt-4o</code>
+      </div>
+      <div class="t-tag-row" style="padding:0 12px 10px">
+        <span class="t-tag t-tag--light t-tag--default t-tag--round t-tag--checked" data-out="html">
+          <span class="t-tag__text">HTML 原型</span>
+        </span>
+        <span class="t-tag t-tag--light t-tag--default t-tag--round" data-out="vue">
+          <span class="t-tag__text">Vue 代码</span>
+        </span>
+        <span class="t-tag t-tag--light t-tag--default t-tag--round t-tag--checked" data-out="uirequest">
+          <span class="t-tag__text">缺口清单</span>
+        </span>
+      </div>
+      <div class="t-input t-cell--stack" style="display:block">
+        <div class="t-cell__title" style="margin-bottom:6px">
+          <span class="t-cell__title-text">额外要求</span>
+        </div>
+        <textarea class="t-textarea__wrapper" id="requirement" rows="2"
+          placeholder="例如：金额要醒目，列表要能筛选"></textarea>
+      </div>
+      <div class="cmp-modal__actions">
+        <button class="t-button t-button--outline t-button--size-medium" id="btnTestApi">
+          <span class="t-button__content">测试连接</span>
+        </button>
+        <button class="t-button t-button--primary t-button--size-medium" id="btnSaveSettings">
+          <span class="t-button__content">保存</span>
+        </button>
+      </div>
+      <div class="status" id="settingsStatus"></div>
+    </div>
+  </div>
+</div>
+<div class="cmp-modal-mask" id="settingsMask" hidden></div>
+
+<!-- ============ 错误提示 ============ -->
+<div class="cmp-toast cmp-toast--error" id="toast" hidden></div>
+
+<script src="contract/prompt-builder.js"></script>
+<script src="zip.js"></script>
+<script src="icons.js"></script>
+<script src="compare.js"></script>
+</body>
+</html>

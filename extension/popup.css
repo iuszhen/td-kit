@@ -948,6 +948,7 @@ body::-webkit-scrollbar-thumb {
   padding: 12px;
   background: var(--td-bg-color-container);
 }
+.action-bar__second { margin-top: 8px; }
 
 .progress {
   padding: 10px 12px 12px;

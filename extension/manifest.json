@@ -36,6 +36,10 @@
         "kit/*",
         "kit/**/*",
         "contract/*",
+        "compare.html",
+        "compare.css",
+        "compare.js",
+        "popup.css",
         "zip.js",
         "update.js",
         "icons.js"

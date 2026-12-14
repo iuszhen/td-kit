@@ -574,6 +574,19 @@
     $('btnGenerate').addEventListener('click', generate);
     $('btnStop').addEventListener('click', stopGenerate);
 
+    // 打开对比视图
+    $('btnOpenCompare').addEventListener('click', async function () {
+      try {
+        await chrome.runtime.sendMessage({
+          action: 'openCompare',
+          tabId: state.tabId
+        });
+        window.close();
+      } catch (e) {
+        showError('打开失败：' + e.message);
+      }
+    });
+
     // 产出标签（多选）
     document.querySelectorAll('[data-out]').forEach(function (tag) {
       tag.addEventListener('click', function () {

@@ -569,6 +569,197 @@
   }
 
   /* ==========================================================================
+     页面快照
+     ==========================================================================
+     目的：把当前页面「另存为」一个能独立展示的 HTML。
+     在对比视图左边显示，让用户核对提取是否齐全。
+
+     和 simplifyHtml 的区别：
+       simplifyHtml 是给 AI 读的（丢样式、精简标签）
+       captureSnapshot 是给人看的（保留样式、能滚动）
+
+     做法：
+       1. 克隆 documentElement
+       2. 移除所有 script / iframe（安全和体积）
+       3. 把 <link rel=stylesheet> 换成内联 <style>
+       4. 图片 src 保持原样（同站能加载，跨站可能裂）
+       5. 补一段基础样式，修正 fixed 定位
+     ========================================================================== */
+
+  /**
+   * 收集所有 CSS 规则，内联成一段 style 文本
+   */
+  function collectStyles() {
+    var chunks = [];
+
+    // 1. 先把 <style> 标签里的直接搬过来
+    document.querySelectorAll('style').forEach(function (s) {
+      if (s.textContent && s.textContent.trim()) {
+        chunks.push(s.textContent);
+      }
+    });
+
+    // 2. 再尝试读外部样式表
+    var sheets = Array.from(document.styleSheets);
+    sheets.forEach(function (sheet) {
+      // 由 <style> 产生的已经在上面收过了
+      if (sheet.ownerNode && sheet.ownerNode.tagName === 'STYLE') return;
+
+      try {
+        var rules = sheet.cssRules;   // 跨域这里会抛
+        if (!rules) return;
+        var text = '';
+        for (var i = 0; i < rules.length; i++) {
+          text += rules[i].cssText + '\n';
+        }
+        if (text) chunks.push(text);
+      } catch (e) {
+        // 跨域样式表读不到 cssRules
+        // 退回：用 <link> 指向原地址（同站能加载，跨站可能失败）
+        if (sheet.href) {
+          chunks.push('/* 跨域样式表，退回 link */');
+        }
+      }
+    });
+
+    return chunks.join('\n');
+  }
+
+  /**
+   * 收集跨域样式表的 href（读不到规则的，只能靠 link 引用）
+   */
+  function collectRemoteStyles() {
+    var hrefs = [];
+    Array.from(document.styleSheets).forEach(function (sheet) {
+      if (sheet.ownerNode && sheet.ownerNode.tagName === 'STYLE') return;
+      try {
+        if (sheet.cssRules) return;   // 能读到，已经内联了
+      } catch (e) {
+        if (sheet.href) hrefs.push(sheet.href);
+      }
+    });
+    return hrefs;
+  }
+
+  /**
+   * 生成页面快照
+   *
+   * @param {number} maxLen 最大字符数，防止太大
+   * @returns {{html: string, size: number, truncated: boolean, notes: string[]}}
+   */
+  function captureSnapshot(maxLen) {
+    maxLen = maxLen || 1200000;   // 约 1.2MB
+    var notes = [];
+
+    var clone = document.documentElement.cloneNode(true);
+
+    // 1. 移除 script（不执行，避免干扰）
+    clone.querySelectorAll('script').forEach(function (n) { n.remove(); });
+
+    // 2. 移除原始 style / link，稍后统一注入
+    clone.querySelectorAll('style, link[rel="stylesheet"]').forEach(function (n) { n.remove(); });
+
+    // 3. 移除 iframe（内容可能拿不到，留着是空白框）
+    var iframeCount = clone.querySelectorAll('iframe').length;
+    clone.querySelectorAll('iframe').forEach(function (n) {
+      var ph = document.createElement('div');
+      ph.setAttribute('style',
+        'padding:12px;border:1px dashed #ccc;color:#999;font-size:12px;text-align:center;background:#fafafa');
+      ph.textContent = '（iframe 未包含在快照里）';
+      n.parentNode.replaceChild(ph, n);
+    });
+    if (iframeCount) notes.push('移除了 ' + iframeCount + ' 个 iframe');
+
+    // 4. 移除可能遮挡的浮层（弹窗遮罩、loading）
+    var maskCount = 0;
+    clone.querySelectorAll(
+      '[class*="mask"], [class*="overlay"], [class*="loading"], [class*="spinner"]'
+    ).forEach(function (n) {
+      var cls = (n.className || '') + '';
+      // 只移除全屏遮罩，避免误伤正常内容
+      if (/mask|overlay|backdrop/i.test(cls)) {
+        n.remove();
+        maskCount++;
+      }
+    });
+    if (maskCount) notes.push('移除了 ' + maskCount + ' 个遮罩层');
+
+    // 5. 处理 canvas（快照里是空的，转成图片）
+    var canvases = document.querySelectorAll('canvas');
+    var cloneCanvases = clone.querySelectorAll('canvas');
+    var canvasCount = 0;
+    Array.from(canvases).forEach(function (srcCanvas, i) {
+      try {
+        var dataUrl = srcCanvas.toDataURL('image/png');
+        var target = cloneCanvases[i];
+        if (target && dataUrl && dataUrl.length > 100) {
+          var img = document.createElement('img');
+          img.src = dataUrl;
+          img.setAttribute('style', 'max-width:100%');
+          target.parentNode.replaceChild(img, target);
+          canvasCount++;
+        }
+      } catch (e) {
+        // 污染的画布读不出
+      }
+    });
+    if (canvasCount) notes.push('导出了 ' + canvasCount + ' 个 canvas');
+
+    // 6. 注入样式
+    var inlineCss = collectStyles();
+    var remoteHrefs = collectRemoteStyles();
+
+    var headParts = [];
+    headParts.push('<meta charset="UTF-8">');
+    headParts.push('<meta name="viewport" content="width=1280">');
+
+    remoteHrefs.forEach(function (href) {
+      headParts.push('<link rel="stylesheet" href="' + href + '">');
+    });
+
+    // 快照专用修正样式
+    var fixCss = [
+      'html,body{margin:0;padding:0;}',
+      // 把 fixed 改成 static，避免快照里浮在奇怪的位置
+      'body *{max-width:100% !important;}',
+      '*[style*="position: fixed"],*[style*="position:fixed"]{position:static !important;}',
+      // 动画全部停掉
+      '*{animation:none !important;transition:none !important;}'
+    ].join('\n');
+
+    headParts.push('<style>' + fixCss + '</style>');
+    if (inlineCss) {
+      headParts.push('<style>' + inlineCss + '</style>');
+    }
+
+    // 7. 组装
+    var bodyHtml = clone.querySelector('body') ? clone.querySelector('body').innerHTML : clone.innerHTML;
+    var html =
+      '<!DOCTYPE html>\n<html>\n<head>\n' +
+      headParts.join('\n') +
+      '\n</head>\n<body>\n' +
+      bodyHtml +
+      '\n</body>\n</html>';
+
+    // 8. 超长截断
+    var truncated = false;
+    if (html.length > maxLen) {
+      html = html.slice(0, maxLen) + '\n<!-- 快照已截断 -->';
+      truncated = true;
+      notes.push('快照超过 ' + Math.round(maxLen / 1024) + 'KB，已截断');
+    }
+
+    return {
+      html: html,
+      size: html.length,
+      truncated: truncated,
+      notes: notes,
+      title: document.title,
+      url: location.href
+    };
+  }
+
+  /* ==========================================================================
      主提取函数
      ========================================================================== */
 
@@ -776,10 +967,43 @@
      ========================================================================== */
 
   chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
+    // 探活：对比视图用它判断 content script 注入没
+    if (msg.action === 'ping') {
+      sendResponse({ ok: true, v: 2 });
+      return true;
+    }
+
     if (msg.action === 'analyzePage') {
       try {
         const result = analyzePage();
         sendResponse({ ok: true, data: result });
+      } catch (e) {
+        sendResponse({ ok: false, error: e.message, stack: e.stack });
+      }
+      return true;
+    }
+
+    if (msg.action === 'captureSnapshot') {
+      try {
+        const snap = captureSnapshot(msg.maxLen);
+        const analysis = analyzePage();
+        sendResponse({
+          ok: true,
+          snapshot: snap,
+          page: {
+            title: analysis.title,
+            url: analysis.url,
+            pageType: analysis.pageType,
+            primary: analysis.primary,
+            tables: analysis.tables,
+            forms: analysis.forms,
+            nav: analysis.nav,
+            actions: analysis.actions,
+            tabs: analysis.tabs,
+            iframes: analysis.iframes,
+            summary: analysis.summary
+          }
+        });
       } catch (e) {
         sendResponse({ ok: false, error: e.message, stack: e.stack });
       }

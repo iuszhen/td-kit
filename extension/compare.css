@@ -1,0 +1,555 @@
+/* ==========================================================================
+   对比视图 · 全屏左右分栏
+   ==========================================================================
+   依赖 popup.css 里的设计变量和基础组件样式。
+   body 尺寸在 popup.css 里限制成 420px，这里要覆盖成全屏。
+   ========================================================================== */
+
+body.cmp {
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--td-bg-color-page);
+}
+
+/* ==========================================================================
+   顶栏
+   ========================================================================== */
+.cmp-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+  padding: 0 14px;
+  background: var(--td-bg-color-container);
+  border-bottom: 1px solid var(--td-component-stroke);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.cmp-head__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 0 1 340px;
+}
+.cmp-head__title-wrap { min-width: 0; }
+.cmp-head__title {
+  font-size: 13px;
+  font-weight: var(--td-font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmp-head__meta {
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--td-text-color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmp-head__center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+.cmp-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cmp-head__right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.cmp-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: var(--td-radius-medium);
+  background: none;
+  color: var(--td-text-color-secondary);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.cmp-icon-btn:hover {
+  background: var(--td-bg-color-container-hover);
+  color: var(--td-text-color-primary);
+}
+.cmp-icon-btn:hover .ico { transform: rotate(-30deg); }
+.cmp-icon-btn .ico { transition: transform var(--dur-base) var(--ease-spring); }
+
+/* ==========================================================================
+   进度条
+   ========================================================================== */
+.cmp-progress {
+  flex-shrink: 0;
+  background: var(--td-bg-color-container);
+  border-bottom: 1px solid var(--td-component-stroke);
+  animation: fadeSlideIn var(--dur-base) var(--ease-out);
+}
+.cmp-progress__bar {
+  height: 2px;
+  background: var(--td-bg-color-container-active);
+  overflow: hidden;
+}
+.cmp-progress__fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--td-brand-color), var(--td-brand-color-hover));
+  transition: width .45s var(--ease-out);
+  position: relative;
+  overflow: hidden;
+}
+.cmp-progress__fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.cmp-progress--done .cmp-progress__fill { background: var(--td-success-color); }
+.cmp-progress--done .cmp-progress__fill::after { display: none; }
+
+.cmp-progress__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  font-size: 11px;
+}
+.cmp-progress__stage {
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-text-color-primary);
+  flex-shrink: 0;
+}
+.cmp-progress__detail {
+  flex: 1;
+  color: var(--td-text-color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmp-progress__pct {
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-brand-color);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.cmp-progress--done .cmp-progress__pct { color: var(--td-success-color); }
+
+/* ==========================================================================
+   主体分栏
+   ========================================================================== */
+.cmp-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cmp-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--td-bg-color-container);
+  overflow: hidden;
+}
+.cmp-pane--left { width: 50%; }
+.cmp-pane--right { flex: 1; }
+
+.cmp-pane__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--td-bg-color-secondarycontainer);
+  border-bottom: 1px solid var(--td-component-stroke);
+  flex-shrink: 0;
+}
+.cmp-pane__label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-text-color-secondary);
+  flex-shrink: 0;
+}
+.cmp-pane__hint {
+  flex: 1;
+  font-size: 10px;
+  color: var(--td-text-color-placeholder);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmp-pane__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cmp-pane__body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+}
+.cmp-pane__body--center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--td-bg-color-page);
+  overflow: auto;
+  padding: 20px;
+}
+
+/* 快照 iframe：模拟 1280 宽，缩放到容器宽度 */
+.cmp-frame {
+  display: block;
+  width: 1280px;
+  height: 100%;
+  border: none;
+  transform-origin: top left;
+  background: #fff;
+}
+.cmp-src {
+  margin: 0;
+  padding: 12px;
+  height: 100%;
+  overflow: auto;
+  font-family: var(--td-font-family-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--td-text-color-primary);
+  background: var(--td-bg-color-page);
+}
+
+/* 手机框 */
+.cmp-phone {
+  position: relative;
+  width: 375px;
+  height: 667px;
+  max-height: calc(100% - 8px);
+  background: #fff;
+  border-radius: 22px;
+  box-shadow: 0 6px 28px rgba(0, 0, 0, .16), 0 0 0 8px #2c2c2e;
+  overflow: hidden;
+  transition: width var(--dur-base) var(--ease-out),
+              height var(--dur-base) var(--ease-out);
+  flex-shrink: 0;
+}
+.cmp-phone__screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #fff;
+}
+
+/* 空状态 */
+.cmp-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  pointer-events: none;
+}
+.cmp-empty > * { pointer-events: auto; }
+.cmp-empty__icon {
+  color: var(--td-text-color-placeholder);
+  opacity: .45;
+}
+.cmp-empty__text {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--td-text-color-placeholder);
+  max-width: 240px;
+}
+
+/* 分隔条 */
+.cmp-splitter {
+  width: 5px;
+  cursor: col-resize;
+  background: var(--td-component-stroke);
+  flex-shrink: 0;
+  position: relative;
+  transition: background var(--dur-fast);
+}
+.cmp-splitter:hover,
+.cmp-splitter--dragging { background: var(--td-brand-color); }
+.cmp-splitter::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 1px;
+  height: 28px;
+  background: rgba(0, 0, 0, .22);
+  border-radius: 1px;
+}
+
+/* ==========================================================================
+   小按钮 / 设备切换
+   ========================================================================== */
+.cmp-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--td-component-border);
+  border-radius: var(--td-radius-round);
+  background: var(--td-bg-color-container);
+  font-family: var(--td-font-family);
+  font-size: 10.5px;
+  color: var(--td-text-color-secondary);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.cmp-mini-btn:hover {
+  border-color: var(--td-brand-color);
+  color: var(--td-brand-color);
+  background: var(--td-brand-color-light);
+}
+.cmp-mini-btn--active {
+  border-color: var(--td-brand-color);
+  color: var(--td-brand-color);
+  background: var(--td-brand-color-light);
+}
+
+.cmp-device-switch {
+  display: inline-flex;
+  border: 1px solid var(--td-component-border);
+  border-radius: var(--td-radius-round);
+  overflow: hidden;
+}
+.cmp-device {
+  height: 24px;
+  padding: 0 9px;
+  border: none;
+  background: var(--td-bg-color-container);
+  font-family: var(--td-font-family);
+  font-size: 10.5px;
+  color: var(--td-text-color-secondary);
+  cursor: pointer;
+  transition: all var(--dur-fast);
+}
+.cmp-device:not(:last-child) { border-right: 1px solid var(--td-component-border); }
+.cmp-device:hover { background: var(--td-bg-color-container-hover); }
+.cmp-device[data-active] {
+  background: var(--td-brand-color);
+  color: #fff;
+}
+
+/* ==========================================================================
+   底栏
+   ========================================================================== */
+.cmp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 34px;
+  padding: 0 14px;
+  background: var(--td-bg-color-container);
+  border-top: 1px solid var(--td-component-stroke);
+  font-size: 11px;
+  color: var(--td-text-color-secondary);
+  flex-shrink: 0;
+}
+.cmp-foot__stats {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmp-foot__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.cmp-foot__ver { color: var(--td-text-color-placeholder); }
+.cmp-foot__link {
+  border: none;
+  background: none;
+  font-size: 11px;
+  color: var(--td-brand-color);
+  cursor: pointer;
+  padding: 0;
+}
+.cmp-foot__link:hover { text-decoration: underline; }
+
+/* ==========================================================================
+   明细抽屉
+   ========================================================================== */
+.cmp-drawer {
+  position: fixed;
+  top: 56px;
+  right: 0;
+  bottom: 34px;
+  width: 400px;
+  max-width: 90vw;
+  background: var(--td-bg-color-container);
+  border-left: 1px solid var(--td-component-stroke);
+  box-shadow: -6px 0 24px rgba(0, 0, 0, .08);
+  display: flex;
+  flex-direction: column;
+  z-index: 40;
+  animation: drawerIn var(--dur-base) var(--ease-out);
+}
+@keyframes drawerIn {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+.cmp-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--td-component-stroke);
+  flex-shrink: 0;
+}
+.cmp-drawer__title {
+  font-size: 13px;
+  font-weight: var(--td-font-weight-semibold);
+}
+.cmp-drawer__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: var(--td-radius-medium);
+  background: none;
+  color: var(--td-text-color-secondary);
+  cursor: pointer;
+}
+.cmp-drawer__close:hover { background: var(--td-bg-color-container-hover); }
+.cmp-drawer__tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--td-component-stroke);
+  flex-shrink: 0;
+}
+.cmp-drawer__body {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 14px;
+}
+.cmp-drawer__body .inspect__text { max-height: none; }
+.cmp-drawer-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .18);
+  z-index: 39;
+  animation: fadeIn var(--dur-fast);
+}
+
+/* ==========================================================================
+   设置对话框
+   ========================================================================== */
+.cmp-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.cmp-modal__box {
+  width: 440px;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  background: var(--td-bg-color-container);
+  border-radius: var(--td-radius-large);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, .2);
+  animation: modalIn var(--dur-base) var(--ease-spring);
+}
+@keyframes modalIn {
+  from { transform: scale(.94); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+.cmp-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--td-component-stroke);
+  font-size: 14px;
+  font-weight: var(--td-font-weight-semibold);
+}
+.cmp-modal__body { padding: 6px 0 0; }
+.cmp-modal__actions {
+  display: flex;
+  gap: 8px;
+  padding: 4px 12px 12px;
+}
+.cmp-modal__actions .t-button { flex: 1; }
+.cmp-modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .4);
+  z-index: 59;
+  animation: fadeIn var(--dur-fast);
+}
+
+/* ==========================================================================
+   Toast
+   ========================================================================== */
+.cmp-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 60px;
+  transform: translateX(-50%);
+  max-width: 70vw;
+  padding: 10px 18px;
+  border-radius: var(--td-radius-medium);
+  font-size: 12px;
+  line-height: 1.6;
+  color: #fff;
+  z-index: 80;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, .18);
+  animation: toastIn var(--dur-base) var(--ease-spring);
+  white-space: pre-wrap;
+}
+.cmp-toast--error { background: var(--td-error-color); }
+.cmp-toast--ok { background: var(--td-success-color); }
+@keyframes toastIn {
+  from { transform: translate(-50%, 12px); opacity: 0; }
+  to   { transform: translate(-50%, 0); opacity: 1; }
+}
+
+/* 抽屉里的字段列表复用 popup.css 的样式，这里略调 */
+.cmp-drawer .field-list { max-height: none; }
