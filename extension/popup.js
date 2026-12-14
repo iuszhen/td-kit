@@ -14,42 +14,51 @@
     page: null,
     result: null,
     generating: false,
-    manualScreenshot: null   // 用户自己上传的截图（dataURL）
+    manualScreenshot: null,
+    useScreenshot: false,
+    outputs: ['html', 'uirequest']
   };
+
+  var CURRENT_VERSION = chrome.runtime.getManifest().version;
 
   /* ==========================================================================
      初始化
      ========================================================================== */
 
   async function init() {
+    $('kitVersion').textContent = 'v' + CURRENT_VERSION;
+
     await loadSettings();
     await checkKit();
     await readCurrentPage();
     bindEvents();
+    updateOutputHint();
+
+    // 版本检测：异步，不阻塞
+    checkUpdate(false);
   }
 
   async function loadSettings() {
     var cfg = await chrome.storage.local.get(['apiBase', 'apiKey', 'model']);
-    $('apiBase').value = cfg.apiBase || 'https://api.openai.com/v1';
+    $('apiBase').value = cfg.apiBase || 'https://api.deepseek.com/v1';
     $('apiKey').value = cfg.apiKey || '';
-    $('model').value = cfg.model || 'gpt-4o';
+    $('model').value = cfg.model || 'deepseek-flash';
   }
 
   async function checkKit() {
+    var el = $('kitStatus');
     try {
       var res = await chrome.runtime.sendMessage({ action: 'getKitInfo' });
       if (res && res.ok) {
-        $('kitStatus').textContent =
-          'kit 就绪 · ' + res.info.classCount + ' 类名 / ' +
-          res.info.componentCount + ' 组件' +
-          (res.info.hasPageAnalyzer ? ' · 转换规则已加载' : ' · ⚠️ 缺转换规则');
+        el.textContent =
+          'kit 就绪 · ' + res.info.classCount + ' 类名 / ' + res.info.componentCount + ' 组件';
       } else {
-        $('kitStatus').textContent = '⚠️ kit 加载失败：' + (res && res.error ? res.error : '未知');
-        $('kitStatus').style.color = 'var(--td-error-color)';
+        el.textContent = '⚠️ kit 加载失败';
+        el.style.color = 'var(--td-error-color)';
       }
     } catch (e) {
-      $('kitStatus').textContent = '⚠️ ' + e.message;
-      $('kitStatus').style.color = 'var(--td-error-color)';
+      el.textContent = '⚠️ ' + e.message;
+      el.style.color = 'var(--td-error-color)';
     }
   }
 
@@ -66,7 +75,6 @@
       $('pageTitle').textContent = tab.title || '(无标题)';
       $('pageMeta').textContent = tab.url || '';
 
-      // 尝试提取页面结构（只为显示类型，不传 AI）
       try {
         var res = await chrome.tabs.sendMessage(tab.id, { action: 'analyzePage' });
         if (res && res.ok) {
@@ -90,7 +98,7 @@
           $('pageMeta').textContent = parts.join(' · ');
         }
       } catch (e) {
-        $('pageMeta').textContent = tab.url + ' （无法读取页面结构，请刷新页面后重试）';
+        $('pageMeta').textContent = tab.url + ' （无法读取页面结构，刷新页面后重试）';
       }
     } catch (e) {
       $('pageTitle').textContent = '读取失败：' + e.message;
@@ -98,37 +106,122 @@
   }
 
   /* ==========================================================================
+     版本检测
+     ========================================================================== */
+
+  async function checkUpdate(manual) {
+    var btn = $('btnCheckUpdate');
+    if (manual) {
+      btn.disabled = true;
+      btn.textContent = '检查中…';
+    }
+
+    try {
+      var r = manual
+        ? await KitUpdate.forceCheck(CURRENT_VERSION)
+        : await KitUpdate.checkUpdate(CURRENT_VERSION);
+
+      if (!r.ok) {
+        if (manual) {
+          showUpdateBar('无法检查更新：' + (r.error || '未知错误'), r.url, true);
+        }
+        return;
+      }
+
+      if (r.hasUpdate) {
+        showUpdateBar('新版本 v' + r.latest + '（当前 v' + CURRENT_VERSION + '）', r.url, false);
+      } else if (manual) {
+        showUpdateBar('已是最新版本 v' + CURRENT_VERSION, r.url, true);
+      }
+    } catch (e) {
+      if (manual) {
+        showUpdateBar('检查失败：' + e.message, null, true);
+      }
+    } finally {
+      if (manual) {
+        btn.disabled = false;
+        btn.textContent = '检查更新';
+      }
+    }
+  }
+
+  function showUpdateBar(text, url, isInfo) {
+    var bar = $('updateBar');
+    $('updateText').textContent = text;
+
+    var tag = bar.querySelector('.t-tag');
+    var tagText = bar.querySelector('.t-tag__text');
+    if (isInfo) {
+      tag.className = 't-tag t-tag--light t-tag--default t-tag--round';
+      tagText.textContent = '提示';
+    } else {
+      tag.className = 't-tag t-tag--light t-tag--warning t-tag--round';
+      tagText.textContent = '有新版本';
+    }
+
+    if (url) {
+      $('updateLink').href = url;
+      $('updateLink').hidden = false;
+      $('updateLink').textContent = isInfo ? '查看仓库' : '去下载';
+    } else {
+      $('updateLink').hidden = true;
+    }
+
+    bar.hidden = false;
+  }
+
+  /* ==========================================================================
      事件绑定
      ========================================================================== */
 
   function bindEvents() {
+    // 设置面板切换
     $('btnSettings').addEventListener('click', function () {
-      var panel = $('settingsPanel');
-      panel.hidden = !panel.hidden;
-      $('mainPanel').hidden = !panel.hidden;
+      var p = $('settingsPanel');
+      p.hidden = !p.hidden;
+      $('mainPanel').hidden = !p.hidden;
     });
 
     $('btnSave').addEventListener('click', saveSettings);
     $('btnTestApi').addEventListener('click', testApi);
-
     $('btnGenerate').addEventListener('click', generate);
 
-    // 产出勾选联动提示
-    ['outHtml', 'outVue', 'outUirequest'].forEach(function (id) {
-      $(id).addEventListener('change', updateOutputHint);
+    // 产出标签（多选）
+    document.querySelectorAll('[data-out]').forEach(function (tag) {
+      tag.addEventListener('click', function () {
+        var key = this.getAttribute('data-out');
+        var idx = state.outputs.indexOf(key);
+        if (idx >= 0) {
+          if (state.outputs.length === 1) return;  // 至少留一个
+          state.outputs.splice(idx, 1);
+          this.classList.remove('t-tag--checked');
+        } else {
+          state.outputs.push(key);
+          this.classList.add('t-tag--checked');
+        }
+        updateOutputHint();
+      });
     });
 
-    // 截图相关
-    $('useScreenshot').addEventListener('change', onScreenshotToggle);
+    // 截图开关
+    $('tagScreenshot').addEventListener('click', function () {
+      state.useScreenshot = !state.useScreenshot;
+      this.classList.toggle('t-tag--checked', state.useScreenshot);
+    });
+
+    // 上传截图
+    $('tagManualShot').addEventListener('click', function () {
+      $('manualShot').click();
+    });
     $('manualShot').addEventListener('change', onManualScreenshot);
-    $('manualShotClear').addEventListener('click', clearManualScreenshot);
+    $('shotClear').addEventListener('click', clearManualScreenshot);
 
     // 结果 tab
-    document.querySelectorAll('.result__tab').forEach(function (tab) {
+    document.querySelectorAll('.t-tabs__item').forEach(function (tab) {
       tab.addEventListener('click', function () {
-        var name = tab.getAttribute('data-tab');
-        document.querySelectorAll('.result__tab').forEach(function (t) {
-          t.classList.toggle('result__tab--active', t === tab);
+        var name = this.getAttribute('data-tab');
+        document.querySelectorAll('.t-tabs__item').forEach(function (t) {
+          t.classList.toggle('t-tabs__item--active', t === tab);
         });
         $('panePreview').hidden = name !== 'preview';
         $('paneCode').hidden = name !== 'code';
@@ -137,20 +230,43 @@
       });
     });
 
+    // 结果操作
     $('btnDownload').addEventListener('click', download);
     $('btnDownloadVue').addEventListener('click', downloadVue);
     $('btnCopy').addEventListener('click', copyCode);
     $('btnOpenTab').addEventListener('click', openInTab);
 
-    // 进度监听
+    // kit 包下载
+    $('btnDownloadKit').addEventListener('click', function () { downloadKitPack(false); });
+    $('btnDownloadTask').addEventListener('click', function () { downloadKitPack(true); });
+
+    // 版本检测
+    $('btnCheckUpdate').addEventListener('click', function () { checkUpdate(true); });
+    $('updateClose').addEventListener('click', function () {
+      $('updateBar').hidden = true;
+    });
+
+    // 进度
     chrome.runtime.onMessage.addListener(function (msg) {
       if (msg.type === 'progress' && state.generating) {
+        if (msg.phase === 'screenshot') {
+          $('progressText').textContent = '正在截图…';
+          return;
+        }
         var pct = Math.min(90, 15 + Math.floor(msg.chars / 200));
         $('progressFill').style.width = pct + '%';
         $('progressText').textContent = '生成中… 已输出 ' + msg.chars + ' 字符';
       }
     });
   }
+
+  function updateOutputHint() {
+    // 标签状态已由 class 表达，这里不用额外提示
+  }
+
+  /* ==========================================================================
+     设置
+     ========================================================================== */
 
   async function saveSettings() {
     var apiBase = $('apiBase').value.trim();
@@ -163,12 +279,11 @@
     }
 
     await chrome.storage.local.set({ apiBase: apiBase, apiKey: apiKey, model: model });
-    setStatus('settingsStatus', '已保存', 'ok');
+    setStatus('settingsStatus', '✓ 已保存', 'ok');
   }
 
   async function testApi() {
     setStatus('settingsStatus', '测试中…', '');
-    // 先存再测
     await chrome.storage.local.set({
       apiBase: $('apiBase').value.trim(),
       apiKey: $('apiKey').value.trim(),
@@ -183,47 +298,9 @@
   }
 
   /* ==========================================================================
-     产出勾选
-     ========================================================================== */
-
-  function updateOutputHint() {
-    var html = $('outHtml').checked;
-    var vue = $('outVue').checked;
-    var hint = $('outputHint');
-
-    var parts = [];
-    if (html) parts.push('HTML');
-    if (vue) parts.push('Vue');
-    if ($('outUirequest').checked) parts.push('缺口清单');
-
-    if (!parts.length) {
-      hint.textContent = '⚠️ 至少选一项';
-      hint.style.color = 'var(--td-error-color)';
-    } else if (vue && !html) {
-      hint.textContent = '只出 Vue 代码（含 ' + parts.join(' + ') + '）';
-      hint.style.color = '';
-    } else if (vue) {
-      hint.textContent = '同时出 ' + parts.join(' + ') + '，Vue 会多花一些 token 和时间';
-      hint.style.color = '';
-    } else {
-      hint.textContent = '产出 ' + parts.join(' + ');
-      hint.style.color = '';
-    }
-  }
-
-  /* ==========================================================================
      截图
      ========================================================================== */
 
-  function onScreenshotToggle() {
-    var on = $('useScreenshot').checked;
-    $('manualShotRow').hidden = !on;
-  }
-
-  /**
-   * 用户上传自己的截图
-   * 用途：页面在 iframe 里读不到、或者 AI 看不到的部分（比如图表）
-   */
   function onManualScreenshot(e) {
     var file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -240,21 +317,20 @@
     var reader = new FileReader();
     reader.onload = function () {
       state.manualScreenshot = reader.result;
-      $('manualShotName').textContent = file.name;
-      $('manualShotClear').hidden = false;
+      $('shotName').textContent = file.name;
+      $('shotInfo').hidden = false;
+      $('tagManualShot').classList.add('t-tag--checked');
       $('errorBox').hidden = true;
     };
-    reader.onerror = function () {
-      showError('图片读取失败');
-    };
+    reader.onerror = function () { showError('图片读取失败'); };
     reader.readAsDataURL(file);
   }
 
   function clearManualScreenshot() {
     state.manualScreenshot = null;
     $('manualShot').value = '';
-    $('manualShotName').textContent = '';
-    $('manualShotClear').hidden = true;
+    $('shotInfo').hidden = true;
+    $('tagManualShot').classList.remove('t-tag--checked');
   }
 
   /* ==========================================================================
@@ -268,18 +344,12 @@
       return;
     }
 
-    var output = [];
-    if ($('outHtml').checked) output.push('html');
-    if ($('outVue').checked) output.push('vue');
-    if ($('outUirequest').checked) output.push('uirequest');
-    if (!output.length) {
-      showError('至少选一个产出');
-      return;
-    }
+    // 有手动截图时，自动启用截图
+    var useShot = state.useScreenshot || !!state.manualScreenshot;
 
     state.generating = true;
     $('btnGenerate').disabled = true;
-    $('btnGenerate').textContent = '生成中…';
+    $('btnGenerate').querySelector('.t-button__content').textContent = '生成中…';
     $('progress').hidden = false;
     $('progressFill').style.width = '10%';
     $('progressText').textContent = '正在提取页面结构…';
@@ -293,8 +363,8 @@
         options: {
           mode: $('mode').value,
           requirement: $('requirement').value.trim(),
-          output: output,
-          useScreenshot: $('useScreenshot').checked,
+          output: state.outputs.slice(),
+          useScreenshot: useShot,
           manualScreenshot: state.manualScreenshot
         }
       });
@@ -313,7 +383,7 @@
     } finally {
       state.generating = false;
       $('btnGenerate').disabled = false;
-      $('btnGenerate').textContent = '生成移动端页面';
+      $('btnGenerate').querySelector('.t-button__content').textContent = '生成移动端页面';
       setTimeout(function () { $('progress').hidden = true; }, 800);
     }
   }
@@ -321,25 +391,21 @@
   function showResult(res) {
     var r = res.result;
 
-    // 只选了 Vue 时，html 可能为空，不算错误
     if (!r.html && !r.vue) {
       showError('AI 没有返回代码块。原始返回：\n' + r.raw.slice(0, 500));
       return;
     }
 
-    // 预览（有 HTML 才预览）
     if (r.html) {
       $('previewFrame').srcdoc = r.html;
       $('codeView').value = r.html;
     } else {
       $('previewFrame').srcdoc =
-        '<div style="padding:40px;font-family:sans-serif;color:#666;text-align:center;line-height:1.8">' +
-        '这次只生成了 Vue 代码，没有 HTML 预览。<br>切到「Vue」标签查看代码。' +
-        '</div>';
+        '<div style="padding:40px;font-family:sans-serif;color:#999;text-align:center;line-height:1.8;font-size:13px">' +
+        '本次只生成了 Vue 代码<br>切到「Vue」标签查看</div>';
       $('codeView').value = '（本次未生成 HTML）';
     }
 
-    // Vue
     if (r.vue) {
       $('vueView').value = r.vue;
       $('tabVue').hidden = false;
@@ -349,20 +415,15 @@
       $('btnDownloadVue').hidden = true;
     }
 
-    // 缺口
     $('uirequestView').textContent = r.uirequest || '（无缺口清单）';
 
-    // 元信息
     var meta = [];
     meta.push('kit v' + res.meta.kitVersion);
-    meta.push(res.meta.mode);
-    meta.push('prompt 约 ' + res.meta.estimatedTokens + ' tokens');
+    meta.push('约 ' + res.meta.estimatedTokens + ' tokens');
     if (r.html) meta.push('HTML ' + Math.round(r.html.length / 1024) + 'KB');
     if (r.vue) meta.push('Vue ' + Math.round(r.vue.length / 1024) + 'KB');
-    if (res.meta.htmlTruncated) meta.push('⚠️ 页面 HTML 已截断');
-    if (res.page.iframes && res.page.iframes.some(function (f) { return !f.accessible; })) {
-      meta.push('⚠️ 有 iframe 读不到');
-    }
+    if (res.page.hasScreenshot) meta.push('含截图');
+    if (res.meta.htmlTruncated) meta.push('⚠️ HTML 已截断');
     $('resultMeta').textContent = meta.join(' · ');
 
     $('result').hidden = false;
@@ -379,28 +440,21 @@
 
   async function download() {
     if (!state.result || !state.result.result.html) return;
-
-    var html = state.result.result.html;
-    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var blob = new Blob([state.result.result.html], { type: 'text/html;charset=utf-8' });
     var url = URL.createObjectURL(blob);
-
     await chrome.downloads.download({
       url: url,
       filename: safeFileName(state.result.page.title) + '-mobile.html',
       saveAs: true
     });
-
     setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   }
 
   async function downloadVue() {
     if (!state.result || !state.result.result.vue) return;
-
-    var vue = state.result.result.vue;
-    var blob = new Blob([vue], { type: 'text/plain;charset=utf-8' });
+    var blob = new Blob([state.result.result.vue], { type: 'text/plain;charset=utf-8' });
     var url = URL.createObjectURL(blob);
 
-    // 组件名用页面标题转 PascalCase
     var name = (state.result.page.title || 'Page')
       .replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, ' ')
       .replace(/\s+/g, ' ')
@@ -414,17 +468,14 @@
       filename: name + '.vue',
       saveAs: true
     });
-
     setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   }
 
   async function copyCode() {
     if (!state.result) return;
     var r = state.result.result;
-
-    // 复制当前激活的 tab 的内容
-    var activeTab = document.querySelector('.result__tab--active');
-    var name = activeTab ? activeTab.getAttribute('data-tab') : 'code';
+    var active = document.querySelector('.t-tabs__item--active');
+    var name = active ? active.getAttribute('data-tab') : 'code';
 
     var text = '';
     if (name === 'vue' && r.vue) text = r.vue;
@@ -437,9 +488,10 @@
     try {
       await navigator.clipboard.writeText(text);
       var btn = $('btnCopy');
-      var old = btn.textContent;
-      btn.textContent = '已复制';
-      setTimeout(function () { btn.textContent = old; }, 1500);
+      var span = btn.querySelector('.t-button__content');
+      var old = span.textContent;
+      span.textContent = '已复制';
+      setTimeout(function () { span.textContent = old; }, 1500);
     } catch (e) {
       showError('复制失败：' + e.message);
     }
@@ -448,8 +500,54 @@
   function openInTab() {
     if (!state.result || !state.result.result.html) return;
     var blob = new Blob([state.result.result.html], { type: 'text/html;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
-    chrome.tabs.create({ url: url });
+    chrome.tabs.create({ url: URL.createObjectURL(blob) });
+  }
+
+  /* ==========================================================================
+     kit 包下载
+     ========================================================================== */
+
+  async function downloadKitPack(includePage) {
+    var btn = includePage ? $('btnDownloadTask') : $('btnDownloadKit');
+    var span = btn.querySelector('.t-button__content');
+    var oldText = span.textContent;
+
+    btn.disabled = true;
+    span.textContent = includePage ? '正在读取页面…' : '正在打包…';
+    $('kitPackHint').textContent = '';
+
+    try {
+      var res = await chrome.runtime.sendMessage({
+        action: 'exportKit',
+        includePage: includePage,
+        tabId: state.tabId
+      });
+
+      if (!res || !res.ok) {
+        throw new Error(res && res.error ? res.error : '导出失败');
+      }
+
+      var files = res.files;
+      var stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      var prefix = '';
+
+      if (includePage && state.page && state.page.title) {
+        prefix = state.page.title.replace(/[\\/:*?"<>|\s]/g, '_').slice(0, 20) + '-';
+      }
+
+      var zipName = prefix + (includePage ? 'td-kit-task-' : 'td-kit-') + stamp + '.zip';
+      var result = await KitZip.downloadZip(files, zipName);
+
+      $('kitPackHint').textContent =
+        '✓ 已导出 ' + files.length + ' 个文件（' + Math.round(result.size / 1024) + ' KB），解压后看 START-HERE.md';
+      $('kitPackHint').style.color = 'var(--td-success-color)';
+    } catch (e) {
+      $('kitPackHint').textContent = '✗ ' + e.message;
+      $('kitPackHint').style.color = 'var(--td-error-color)';
+    } finally {
+      btn.disabled = false;
+      span.textContent = oldText;
+    }
   }
 
   /* ==========================================================================
@@ -467,6 +565,5 @@
     el.className = 'status' + (type ? ' status--' + type : '');
   }
 
-  /* 启动 */
   init();
 })();

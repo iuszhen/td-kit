@@ -7,102 +7,152 @@
 </head>
 <body>
 
-<!-- 顶栏 -->
-<header class="topbar">
-  <div class="topbar__brand">
-    <span class="topbar__logo">T</span>
-    <span class="topbar__name">移动端转换器</span>
-    <span class="topbar__ver" id="kitVersion">v0.2.0</span>
+<!-- ============ NavBar ============ -->
+<nav class="t-navbar">
+  <div class="t-navbar__content">
+    <div class="t-navbar__left">
+      <span class="brand-mark">T</span>
+    </div>
+    <div class="t-navbar__center">
+      <span class="t-navbar__center-title">移动端转换器</span>
+    </div>
+    <div class="t-navbar__right">
+      <button class="t-navbar__icon-btn" id="btnSettings" title="设置" aria-label="设置">
+        <svg viewBox="0 0 24 24" fill="currentColor" class="ico"><path d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zm0 5.5a2 2 0 110-4 2 2 0 010 4z"/><path d="M19.4 13a7.6 7.6 0 000-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 00-1.7-1L15 3.4h-4l-.3 2.6c-.6.2-1.2.6-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 000 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.3 2.6h4l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6z"/></svg>
+      </button>
+    </div>
   </div>
-  <button class="icon-btn" id="btnSettings" title="设置">⚙</button>
-</header>
+</nav>
 
-<!-- 设置面板 -->
-<div class="panel" id="settingsPanel" hidden>
-  <label class="field">
-    <span class="field__label">API 地址</span>
-    <input class="field__input" id="apiBase" type="text" placeholder="https://api.openai.com/v1">
-    <span class="field__hint">兼容 OpenAI 格式。DeepSeek 用 https://api.deepseek.com/v1</span>
-  </label>
-  <label class="field">
-    <span class="field__label">API Key</span>
-    <input class="field__input" id="apiKey" type="password" placeholder="sk-...">
-    <span class="field__hint">只存在本地，不会上传</span>
-  </label>
-  <label class="field">
-    <span class="field__label">模型</span>
-    <input class="field__input" id="model" type="text" placeholder="gpt-4o">
-    <span class="field__hint">如 gpt-4o / deepseek-chat / qwen-plus</span>
-  </label>
-  <div class="panel__actions">
-    <button class="btn btn--ghost" id="btnTestApi">测试连接</button>
-    <button class="btn btn--primary" id="btnSave">保存</button>
-  </div>
-  <div class="status" id="settingsStatus"></div>
+<!-- ============ 新版本提示条 ============ -->
+<div class="update-bar" id="updateBar" hidden>
+  <span class="t-tag t-tag--light t-tag--warning t-tag--round">
+    <span class="t-tag__text">有新版本</span>
+  </span>
+  <span class="update-bar__text" id="updateText"></span>
+  <a class="update-bar__link" id="updateLink" target="_blank" rel="noopener">查看</a>
+  <button class="update-bar__close" id="updateClose" aria-label="关闭">×</button>
 </div>
 
-<!-- 主面板 -->
-<div class="panel" id="mainPanel">
+<!-- ============ 设置面板 ============ -->
+<section class="settings" id="settingsPanel" hidden>
+  <div class="panel-head">
+    <span class="panel-head__title">API 设置</span>
+    <span class="panel-head__hint">只存本地，不上传</span>
+  </div>
+
+  <label class="t-input">
+    <div class="t-input__wrap">
+      <span class="t-input__label">API 地址</span>
+      <div class="t-input__content">
+        <input class="t-input__control" id="apiBase" type="text" placeholder="https://api.deepseek.com/v1">
+      </div>
+    </div>
+  </label>
+
+  <label class="t-input">
+    <div class="t-input__wrap">
+      <span class="t-input__label">API Key</span>
+      <div class="t-input__content">
+        <input class="t-input__control" id="apiKey" type="password" placeholder="sk-...">
+      </div>
+    </div>
+  </label>
+
+  <label class="t-input">
+    <div class="t-input__wrap">
+      <span class="t-input__label">模型</span>
+      <div class="t-input__content">
+        <input class="t-input__control" id="model" type="text" placeholder="deepseek-flash">
+      </div>
+    </div>
+  </label>
+
+  <div class="t-input__tips-line">
+    支持 OpenAI 兼容接口。DeepSeek 用 <code>deepseek-flash</code>（支持图片），也可用 <code>gpt-4o</code>
+  </div>
+
+  <div class="t-button-group">
+    <button class="t-button t-button--outline t-button--size-medium" id="btnTestApi">
+      <span class="t-button__content">测试连接</span>
+    </button>
+    <button class="t-button t-button--primary t-button--size-medium btn-grow" id="btnSave">
+      <span class="t-button__content">保存</span>
+    </button>
+  </div>
+  <div class="status" id="settingsStatus"></div>
+</section>
+
+<!-- ============ 主面板 ============ -->
+<main id="mainPanel">
 
   <!-- 页面信息 -->
-  <div class="page-info" id="pageInfo">
-    <div class="page-info__title" id="pageTitle">正在读取页面…</div>
-    <div class="page-info__meta" id="pageMeta"></div>
-  </div>
+  <section class="page-card" id="pageInfo">
+    <div class="page-card__title" id="pageTitle">正在读取页面…</div>
+    <div class="page-card__meta" id="pageMeta"></div>
+  </section>
 
   <!-- 选项 -->
-  <div class="options">
-    <label class="field">
-      <span class="field__label">模式</span>
-      <select class="field__input" id="mode">
-        <option value="pc-to-mobile">PC 页面转移动端</option>
-        <option value="blank">从零做页面</option>
-      </select>
-    </label>
-
-    <label class="field">
-      <span class="field__label">额外要求（可选）</span>
-      <textarea class="field__input field__input--area" id="requirement" rows="3"
-        placeholder="例如：列表要有筛选和状态标签；金额要醒目"></textarea>
-    </label>
-
-    <div class="field">
-      <span class="field__label">产出</span>
-      <div class="checks">
-        <label class="check"><input type="checkbox" id="outHtml" checked> HTML 原型</label>
-        <label class="check"><input type="checkbox" id="outVue"> Vue 代码</label>
-        <label class="check"><input type="checkbox" id="outUirequest" checked> 缺口清单</label>
-      </div>
-      <span class="field__hint" id="outputHint"></span>
-    </div>
-
-    <div class="field">
-      <span class="field__label">视觉参考</span>
-      <div class="checks">
-        <label class="check"><input type="checkbox" id="useScreenshot"> 截取当前页面（更准）</label>
-      </div>
-      <span class="field__hint">
-        截图能让 AI 看到实际排布，不只是字段列表。需要支持图片的模型（gpt-4o / qwen-vl / deepseek-vl 等）
-      </span>
-      <div class="uploader" id="manualShotRow" hidden>
-        <label class="uploader__btn">
-          <input type="file" id="manualShot" accept="image/*" hidden>
-          📎 上传自己的截图
-        </label>
-        <span class="uploader__name" id="manualShotName"></span>
-        <button class="uploader__clear" id="manualShotClear" hidden>清除</button>
+  <section class="t-cell-group">
+    <div class="t-cell">
+      <div class="t-cell__title"><span class="t-cell__title-text">模式</span></div>
+      <div class="t-cell__note">
+        <select class="inline-select" id="mode">
+          <option value="pc-to-mobile">PC 页面转移动端</option>
+          <option value="blank">从零做页面</option>
+        </select>
       </div>
     </div>
+
+    <div class="t-cell t-cell--stack">
+      <div class="t-cell__title"><span class="t-cell__title-text">产出</span></div>
+      <div class="t-tag-row">
+        <span class="t-tag t-tag--light t-tag--default t-tag--round t-tag--checked" data-out="html">
+          <span class="t-tag__text">HTML 原型</span>
+        </span>
+        <span class="t-tag t-tag--light t-tag--default t-tag--round" data-out="vue">
+          <span class="t-tag__text">Vue 代码</span>
+        </span>
+        <span class="t-tag t-tag--light t-tag--default t-tag--round t-tag--checked" data-out="uirequest">
+          <span class="t-tag__text">缺口清单</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="t-cell t-cell--stack">
+      <div class="t-cell__title"><span class="t-cell__title-text">视觉参考</span></div>
+      <div class="t-tag-row">
+        <span class="t-tag t-tag--light t-tag--default t-tag--round" id="tagScreenshot">
+          <span class="t-tag__text">截取当前页面</span>
+        </span>
+        <span class="t-tag t-tag--light t-tag--default t-tag--round" id="tagManualShot">
+          <span class="t-tag__text">上传截图</span>
+        </span>
+      </div>
+      <div class="shot-info" id="shotInfo" hidden>
+        <span class="shot-info__name" id="shotName"></span>
+        <button class="shot-info__clear" id="shotClear">清除</button>
+      </div>
+      <input type="file" id="manualShot" accept="image/*" hidden>
+    </div>
+
+    <div class="t-cell t-cell--stack">
+      <div class="t-cell__title"><span class="t-cell__title-text">额外要求</span></div>
+      <textarea class="t-textarea__wrapper" id="requirement" rows="2"
+        placeholder="例如：金额要醒目，列表要能筛选"></textarea>
+    </div>
+  </section>
+
+  <!-- 主按钮 -->
+  <div class="action-bar">
+    <button class="t-button t-button--primary t-button--size-large t-button--block" id="btnGenerate">
+      <span class="t-button__content">生成移动端页面</span>
+    </button>
   </div>
-
-  <!-- 按钮 -->
-  <button class="btn btn--primary btn--block" id="btnGenerate">
-    生成移动端页面
-  </button>
 
   <!-- 进度 -->
   <div class="progress" id="progress" hidden>
-    <div class="progress__bar"><div class="progress__fill" id="progressFill"></div></div>
+    <div class="progress__track"><div class="progress__fill" id="progressFill"></div></div>
     <div class="progress__text" id="progressText">准备中…</div>
   </div>
 
@@ -110,12 +160,12 @@
   <div class="alert alert--error" id="errorBox" hidden></div>
 
   <!-- 结果 -->
-  <div class="result" id="result" hidden>
-    <div class="result__tabs">
-      <button class="result__tab result__tab--active" data-tab="preview">预览</button>
-      <button class="result__tab" data-tab="code">HTML</button>
-      <button class="result__tab" data-tab="vue" id="tabVue" hidden>Vue</button>
-      <button class="result__tab" data-tab="uirequest">缺口</button>
+  <section class="result" id="result" hidden>
+    <div class="t-tabs">
+      <div class="t-tabs__item t-tabs__item--active" data-tab="preview">预览</div>
+      <div class="t-tabs__item" data-tab="code">HTML</div>
+      <div class="t-tabs__item" data-tab="vue" id="tabVue" hidden>Vue</div>
+      <div class="t-tabs__item" data-tab="uirequest">缺口</div>
     </div>
 
     <div class="result__body">
@@ -134,21 +184,52 @@
     </div>
 
     <div class="result__actions">
-      <button class="btn btn--ghost" id="btnDownload">下载 HTML</button>
-      <button class="btn btn--ghost" id="btnDownloadVue" hidden>下载 .vue</button>
-      <button class="btn btn--ghost" id="btnCopy">复制</button>
-      <button class="btn btn--ghost" id="btnOpenTab">新窗口</button>
+      <button class="t-button t-button--outline t-button--size-medium" id="btnDownload">
+        <span class="t-button__content">HTML</span>
+      </button>
+      <button class="t-button t-button--outline t-button--size-medium" id="btnDownloadVue" hidden>
+        <span class="t-button__content">.vue</span>
+      </button>
+      <button class="t-button t-button--outline t-button--size-medium" id="btnCopy">
+        <span class="t-button__content">复制</span>
+      </button>
+      <button class="t-button t-button--outline t-button--size-medium" id="btnOpenTab">
+        <span class="t-button__content">新窗口</span>
+      </button>
     </div>
 
     <div class="result__meta" id="resultMeta"></div>
-  </div>
-</div>
+  </section>
 
-<footer class="footer">
-  <span id="kitStatus">读取 kit…</span>
+  <!-- 不用配 Key -->
+  <div class="divider"><span>不想配 Key？</span></div>
+
+  <section class="offline-card">
+    <div class="offline-card__desc">
+      下载 kit 包，自己丢给 Claude / ChatGPT 等 AI 跑，插件不介入。
+    </div>
+    <button class="t-button t-button--outline t-button--size-medium t-button--block" id="btnDownloadKit">
+      <span class="t-button__content">下载 kit 包（只含规范）</span>
+    </button>
+    <button class="t-button t-button--outline t-button--size-medium t-button--block offline-card__btn2" id="btnDownloadTask">
+      <span class="t-button__content">下载任务包（规范 + 当前页面）</span>
+    </button>
+    <div class="offline-card__hint" id="kitPackHint"></div>
+  </section>
+</main>
+
+<!-- ============ 底栏 ============ -->
+<footer class="app-footer">
+  <span class="app-footer__kit" id="kitStatus">读取 kit…</span>
+  <span class="app-footer__ver">
+    <span id="kitVersion">v0.2.0</span>
+    <button class="app-footer__check" id="btnCheckUpdate">检查更新</button>
+  </span>
 </footer>
 
 <script src="contract/prompt-builder.js"></script>
+<script src="zip.js"></script>
+<script src="update.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>

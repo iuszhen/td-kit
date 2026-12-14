@@ -43,6 +43,27 @@ extension/contract/      ← prompt-builder（插件和 WorkBuddy 共用同一�
 
 ---
 
+## 两种用法
+
+### 用法 A：配 API，在插件里直接生成
+
+点 ⚙ 填 API 地址、Key、模型，然后点「生成移动端页面」。
+
+适合：想当场看效果。
+
+### 用法 B：不配 Key，下载 kit 包给 AI
+
+点「下载 kit 包」，得到 zip，自己拿去 Claude / ChatGPT 里跑。
+
+适合：
+- 不想在插件里填 Key
+- 想用更强的模型（Claude、GPT-4o）
+- 想留档或发给同事
+
+详见下方「下载 kit 包」。
+
+---
+
 ## 安装
 
 ### 第 1 步：同步 kit
@@ -87,7 +108,77 @@ node build.js
 
 ---
 
-## 用
+## 下载 kit 包
+
+不配 API Key 也能用。插件底部有两个按钮：
+
+| 按钮 | 内容 |
+|---|---|
+| **下载 kit 包（只含规范）** | 只有 kit，约 205KB，17 个文件 |
+| **下载任务包（规范 + 当前页面）** | kit + 当前页面的结构、HTML、拼好的 prompt |
+
+### 下载后怎么用
+
+解压，打开 `START-HERE.md`，三步：
+
+1. 打开 Claude / ChatGPT / DeepSeek
+2. 把 `kit/` 目录传上去
+3. 复制 `kit/PROMPT.md` 的提示词，填需求，发出去
+
+**任务包更快**：打开 `page/PROMPT-READY.md`，整段复制就能用——prompt 已经拼好了。
+
+### 最少要给 AI 哪几个
+
+```
+kit/01-rules/RULES.md
+kit/02-tokens/tokens.json
+kit/03-components/classnames.json
+kit/05-gaps/GAPS.md
+```
+
+约 90KB。做 PC 转移动端再加 `kit/06-contract/PAGE-ANALYZER.md`。
+
+### 产出后校验
+
+```bash
+node check.js 你的页面.html
+```
+
+---
+
+## 版本检测
+
+插件自动检查 GitHub 有没有新版本：
+
+- 打开时后台静默检查，结果缓存 6 小时
+- 有新版本顶部显示黄色提示条
+- 底部「检查更新」手动触发
+
+仓库：https://github.com/iuszhen/td-kit
+
+**注意**：走 GitHub API，未认证每小时限 60 次。网络不通或超时静默失败，不影响使用。
+
+---
+
+## 界面
+
+popup 本身也用 kit 的设计变量和组件类名做的：
+
+| 元素 | 用的 TDesign 类名 |
+|---|---|
+| 顶部导航 | `t-navbar__content` / `__left` / `__center` / `__right` |
+| 信息行 | `t-cell` / `__title` / `__title-text` / `__note` |
+| 输入框 | `t-input` / `__wrap` / `__label` / `__control` |
+| 标签 | `t-tag--light` / `--round` / `--checked` |
+| 按钮 | `t-button--primary` / `--outline` / `--size-medium` / `__content` |
+| 结果切换 | `t-tabs__item` / `--active` |
+| 多行输入 | `t-textarea__wrapper` |
+
+配色全部走 `var(--td-*)`，和 kit 的 `02-tokens/tokens.json` 一致。
+
+---
+
+## 用（配 API 的流程）
 
 1. 打开要转换的 PC 页面
 2. 点插件图标

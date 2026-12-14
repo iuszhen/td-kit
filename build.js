@@ -22,7 +22,10 @@ const KIT_DEST = path.join(EXT, 'kit');
 const CONTRACT_DEST = path.join(EXT, 'contract');
 
 // 需要同步给插件的 kit 文件
+// 注意：这里要比插件运行时「必须」的多，
+// 因为「下载 kit 包」功能要把完整规范打包给用户。
 const KIT_FILES = [
+  // 运行时必需
   '01-rules/RULES.md',
   '02-tokens/tokens.json',
   '03-components/classnames.json',
@@ -30,7 +33,16 @@ const KIT_FILES = [
   '03-components/icons/official-paths.json',
   '04-patterns/PATTERNS.md',
   '05-gaps/GAPS.md',
-  '06-contract/PAGE-ANALYZER.md'
+  '06-contract/PAGE-ANALYZER.md',
+
+  // 下载包要用（用户拿到后需要）
+  '02-tokens/tokens.css',
+  '03-components/VUE-MAPPING.md',
+  '03-components/ICONS.md',
+  '06-contract/INTERFACE.md',
+  'README.md',
+  'PROMPT.md',
+  '使用手册.md'
 ];
 
 const CONTRACT_FILES = [

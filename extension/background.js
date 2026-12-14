@@ -370,6 +370,210 @@ async function generate(tabId, options) {
 }
 
 /* ==========================================================================
+   导出 kit 包
+   ========================================================================== */
+
+/**
+ * 收集 kit 文件清单（供 popup 打包 zip）
+ *
+ * 只返回「规范」相关文件，不含插件代码本身。
+ * 用户拿到后可以直接丢给 AI 用。
+ */
+const KIT_EXPORT_FILES = [
+  '01-rules/RULES.md',
+  '02-tokens/tokens.json',
+  '02-tokens/tokens.css',
+  '03-components/components.json',
+  '03-components/classnames.json',
+  '03-components/VUE-MAPPING.md',
+  '03-components/ICONS.md',
+  '03-components/icons/official-paths.json',
+  '04-patterns/PATTERNS.md',
+  '05-gaps/GAPS.md',
+  '06-contract/INTERFACE.md',
+  '06-contract/PAGE-ANALYZER.md',
+  '06-contract/prompt-builder.js',
+  'README.md',
+  'PROMPT.md',
+  '使用手册.md'
+];
+
+async function readKitFile(rel) {
+  // prompt-builder 在 contract/ 下，其余在 kit/ 下
+  var base = rel === '06-contract/prompt-builder.js' ? 'contract/' : 'kit/';
+  var target = rel === '06-contract/prompt-builder.js' ? 'prompt-builder.js' : rel;
+
+  try {
+    const res = await fetch(chrome.runtime.getURL(base + target));
+    if (!res.ok) return null;
+    return await res.text();
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * 打包 kit 本体
+ *
+ * @param {boolean} includePage 是否附带当前页面内容
+ * @param {number} tabId 页面 tab（includePage 时用）
+ */
+async function exportKit(includePage, tabId) {
+  const files = [];
+
+  // 1. 读 kit 文件
+  for (const rel of KIT_EXPORT_FILES) {
+    const text = await readKitFile(rel);
+    if (text !== null) {
+      files.push({ name: 'kit/' + rel, content: text });
+    }
+  }
+
+  // 2. 可选：附带当前页面
+  if (includePage && tabId) {
+    try {
+      const page = await extractPage(tabId);
+
+      files.push({
+        name: 'page/summary.md',
+        content: [
+          '# 页面结构摘要',
+          '',
+          '- 标题：' + page.title,
+          '- 地址：' + page.url,
+          '- 类型：' + page.pageType,
+          '',
+          page.summary
+        ].join('\n')
+      });
+
+      files.push({
+        name: 'page/page.html',
+        content: page.html
+      });
+
+      // 拼好的 prompt，直接能复制
+      const kit = await loadKit();
+      const prompt = buildPrompt({
+        kit: kit,
+        mode: 'pc-to-mobile',
+        pageHtml: page.html,
+        pageMeta: { title: page.title, url: page.url },
+        output: ['html', 'uirequest']
+      });
+
+      files.push({
+        name: 'page/PROMPT-READY.md',
+        content: [
+          '# 已拼好的 Prompt',
+          '',
+          '把下面两块内容贴给 AI 即可（system 内容也可以直接用）。',
+          '',
+          '## System Prompt',
+          '',
+          '```text',
+          prompt.system,
+          '```',
+          '',
+          '## User Prompt',
+          '',
+          '```text',
+          '## 页面结构摘要',
+          '',
+          page.summary,
+          '',
+          '---',
+          '',
+          prompt.user,
+          '```'
+        ].join('\n')
+      });
+    } catch (e) {
+      // 页面读不到不影响 kit 下载
+      files.push({
+        name: 'page/读取失败.txt',
+        content: '无法读取当前页面：' + e.message + '\n\n可以只用 kit/ 目录的内容，自己描述需求给 AI。'
+      });
+    }
+  }
+
+  // 3. 使用说明
+  files.push({
+    name: 'START-HERE.md',
+    content: buildStartGuide(includePage)
+  });
+
+  return { files: files };
+}
+
+function buildStartGuide(includePage) {
+  const lines = [
+    '# 怎么用这个包',
+    '',
+    '## 三步',
+    '',
+    '1. 打开 Claude / ChatGPT / DeepSeek 等支持长上下文的 AI',
+    '2. 把这个文件夹（或其中的 kit/ 目录）上传给 AI',
+    '3. 复制 `kit/PROMPT.md` 里的提示词，填上需求，发出去',
+    ''
+  ];
+
+  if (includePage) {
+    lines.push('## 这个包里已经带了页面内容');
+    lines.push('');
+    lines.push('- `page/summary.md` —— 页面结构摘要（表格/字段/导航）');
+    lines.push('- `page/page.html` —— 简化后的 DOM');
+    lines.push('- `page/PROMPT-READY.md` —— **已经拼好的 prompt，直接整段复制**');
+    lines.push('');
+    lines.push('最快的用法：打开 `page/PROMPT-READY.md`，全选复制，贴给 AI。');
+    lines.push('');
+  }
+
+  lines.push('## 包内容');
+  lines.push('');
+  lines.push('```');
+  lines.push('kit/');
+  lines.push('├── 01-rules/RULES.md          10 条硬约束（最重要）');
+  lines.push('├── 02-tokens/                 设计变量，唯一的颜色字号来源');
+  lines.push('├── 03-components/             54 个组件、303 个类名、图标');
+  lines.push('├── 04-patterns/               11 种页面模式');
+  lines.push('├── 05-gaps/                   已知缺口，别自己硬做');
+  lines.push('├── 06-contract/               PC→移动端转换规则');
+  lines.push('├── PROMPT.md                  给 AI 的入口提示词');
+  lines.push('└── 使用手册.md                详细说明');
+  lines.push('```');
+  lines.push('');
+  lines.push('## 最少要给 AI 这几个文件');
+  lines.push('');
+  lines.push('```');
+  lines.push('01-rules/RULES.md');
+  lines.push('02-tokens/tokens.json');
+  lines.push('03-components/classnames.json');
+  lines.push('05-gaps/GAPS.md');
+  lines.push('```');
+  lines.push('');
+  lines.push('90KB，一般不会被截断。要 PC 转移动端再加 `06-contract/PAGE-ANALYZER.md`。');
+  lines.push('');
+  lines.push('## 产出后用 check.js 校验');
+  lines.push('');
+  lines.push('在 kit 目录下跑：');
+  lines.push('');
+  lines.push('```bash');
+  lines.push('node check.js 你的页面.html');
+  lines.push('```');
+  lines.push('');
+  lines.push('AI 生成的页面合格与否，这个脚本说了算。');
+  lines.push('');
+  lines.push('---');
+  lines.push('');
+  lines.push('来源：https://github.com/iuszhen/td-kit');
+  lines.push('');
+  lines.push('导出时间：' + new Date().toLocaleString('zh-CN'));
+
+  return lines.join('\n');
+}
+
+/* ==========================================================================
    消息路由
    ========================================================================== */
 
@@ -399,6 +603,13 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
       .catch(function (e) {
         sendResponse({ ok: false, error: e.message });
       });
+    return true;
+  }
+
+  if (msg.action === 'exportKit') {
+    exportKit(msg.includePage, msg.tabId)
+      .then(function (r) { sendResponse({ ok: true, files: r.files }); })
+      .catch(function (e) { sendResponse({ ok: false, error: e.message }); });
     return true;
   }
 
