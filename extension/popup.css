@@ -770,46 +770,176 @@ body::-webkit-scrollbar-thumb {
 }
 
 .progress {
-  padding: 0 12px 12px;
+  padding: 10px 12px 12px;
   background: var(--td-bg-color-container);
   animation: fadeSlideIn var(--dur-base) var(--ease-out);
 }
+
+/* 头部：阶段名 + 百分比 */
+.progress__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.progress__stage {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.progress__stage-name {
+  font-size: var(--td-font-size-body-small);
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.progress__percent {
+  font-size: var(--td-font-size-body-small);
+  font-weight: var(--td-font-weight-semibold);
+  color: var(--td-brand-color);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  transition: color var(--dur-fast);
+}
+/* 完成后变绿 */
+.progress--done .progress__percent { color: var(--td-success-color); }
+.progress--done .progress__spin { display: none; }
+
 .progress__track {
-  height: 3px;
+  height: 4px;
   background: var(--td-bg-color-container-active);
   border-radius: var(--td-radius-round);
   overflow: hidden;
 }
 .progress__fill {
   height: 100%;
-  width: 10%;
+  width: 0%;
   background: linear-gradient(90deg, var(--td-brand-color), var(--td-brand-color-hover));
   border-radius: var(--td-radius-round);
   transition: width .45s var(--ease-out);
   position: relative;
   overflow: hidden;
 }
-/* 流光效果 */
 .progress__fill::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
   animation: shimmer 1.4s ease-in-out infinite;
+}
+.progress--done .progress__fill {
+  background: var(--td-success-color);
+}
+.progress--done .progress__fill::after { display: none; }
+
+/* 底部：细节 + 停止按钮 */
+.progress__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+}
+.progress__detail {
+  flex: 1;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--td-text-color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.progress__stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--td-component-border);
+  border-radius: var(--td-radius-round);
+  background: var(--td-bg-color-container);
+  font-family: var(--td-font-family);
+  font-size: 11px;
+  color: var(--td-text-color-secondary);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.progress__stop:hover {
+  border-color: var(--td-error-color);
+  color: var(--td-error-color);
+  background: var(--td-error-color-light);
+}
+.progress__stop:active { transform: scale(.95); }
+.progress__stop .ico { transition: transform var(--dur-fast); }
+.progress__stop:hover .ico { transform: scale(1.1); }
+
+/* 阶段步骤条 */
+.progress__steps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--td-component-stroke);
+}
+.progress__step {
+  flex: 1;
+  position: relative;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+  color: var(--td-text-color-placeholder);
+  transition: color var(--dur-base) var(--ease-out);
+  padding: 1px 0;
+}
+/* 连接线 */
+.progress__step:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  width: 4px;
+  height: 1px;
+  background: var(--td-component-stroke);
+}
+.progress__step--active {
+  color: var(--td-brand-color);
+  font-weight: var(--td-font-weight-semibold);
+}
+.progress__step--active::after {
+  content: '';
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: -3px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--td-brand-color);
+  animation: barSlideIn var(--dur-base) var(--ease-out);
+}
+.progress__step--done {
+  color: var(--td-success-color);
+}
+.progress__step--done::after {
+  content: '';
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: -3px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--td-success-color);
+  opacity: .5;
 }
 @keyframes shimmer {
   from { transform: translateX(-100%); }
   to   { transform: translateX(100%); }
-}
-.progress__text {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  margin-top: 6px;
-  font-size: var(--td-font-size-body-small);
-  color: var(--td-text-color-secondary);
-  text-align: center;
 }
 .progress__spin {
   display: inline-flex;

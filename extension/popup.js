@@ -14,9 +14,24 @@
     page: null,
     result: null,
     generating: false,
+    taskId: null,
     manualScreenshot: null,
     useScreenshot: false,
     outputs: ['html', 'uirequest']
+  };
+
+  /**
+   * 阶段文案（和 background 的 PHASES.label 保持一致）
+   */
+  var PHASE_LABELS = {
+    prepare: '准备中',
+    extract: '提取页面结构',
+    screenshot: '处理截图',
+    prompt: '组装提示词',
+    request: '连接 AI',
+    generate: 'AI 生成中',
+    parse: '解析结果',
+    done: '完成'
   };
 
   var CURRENT_VERSION = chrome.runtime.getManifest().version;
@@ -196,6 +211,67 @@
   }
 
   /* ==========================================================================
+     进度显示
+     ========================================================================== */
+
+  /**
+   * 阶段 → 步骤条索引（哪些步骤已经走完/正在走）
+   */
+  var STEP_ORDER = ['extract', 'prompt', 'request', 'generate', 'parse'];
+
+  function renderProgress(p) {
+    var box = $('progress');
+    box.hidden = false;
+
+    // 阶段名
+    var stageName = p.stageLabel || '处理中';
+    $('progressStage').textContent = stageName;
+
+    // 百分比
+    $('progressPercent').textContent = p.percent + '%';
+
+    // 进度条
+    $('progressFill').style.width = p.percent + '%';
+
+    // 细节
+    if (p.detail) {
+      $('progressDetail').textContent = p.detail;
+    }
+
+    // 完成态
+    box.classList.toggle('progress--done', p.phase === 'done');
+
+    // 步骤条
+    var currentIdx = STEP_ORDER.indexOf(p.phase);
+    document.querySelectorAll('.progress__step').forEach(function (el) {
+      var phase = el.getAttribute('data-phase');
+      var idx = STEP_ORDER.indexOf(phase);
+      el.classList.remove('progress__step--active', 'progress__step--done');
+
+      if (p.phase === 'done') {
+        el.classList.add('progress__step--done');
+      } else if (idx === currentIdx) {
+        el.classList.add('progress__step--active');
+      } else if (idx >= 0 && currentIdx >= 0 && idx < currentIdx) {
+        el.classList.add('progress__step--done');
+      }
+    });
+  }
+
+  function resetProgress() {
+    var box = $('progress');
+    box.hidden = false;
+    box.classList.remove('progress--done');
+    $('progressFill').style.width = '0%';
+    $('progressPercent').textContent = '0%';
+    $('progressStage').textContent = '准备中';
+    $('progressDetail').textContent = '正在检查配置…';
+    document.querySelectorAll('.progress__step').forEach(function (el) {
+      el.classList.remove('progress__step--active', 'progress__step--done');
+    });
+  }
+
+  /* ==========================================================================
      事件绑定
      ========================================================================== */
 
@@ -210,6 +286,7 @@
     $('btnSave').addEventListener('click', saveSettings);
     $('btnTestApi').addEventListener('click', testApi);
     $('btnGenerate').addEventListener('click', generate);
+    $('btnStop').addEventListener('click', stopGenerate);
 
     // 产出标签（多选）
     document.querySelectorAll('[data-out]').forEach(function (tag) {
@@ -273,15 +350,18 @@
 
     // 进度
     chrome.runtime.onMessage.addListener(function (msg) {
-      if (msg.type === 'progress' && state.generating) {
-        if (msg.phase === 'screenshot') {
-          $('progressText').textContent = '正在截图…';
-          return;
-        }
-        var pct = Math.min(90, 15 + Math.floor(msg.chars / 200));
-        $('progressFill').style.width = pct + '%';
-        $('progressText').textContent = '生成中… 已输出 ' + msg.chars + ' 字符';
-      }
+      if (msg.type !== 'progress') return;
+      if (!state.generating) return;
+
+      // 第一次收到进度就记下 taskId，停止时要用
+      if (msg.taskId) state.taskId = msg.taskId;
+
+      renderProgress({
+        phase: msg.phase,
+        stageLabel: PHASE_LABELS[msg.phase] || '处理中',
+        percent: msg.percent || 0,
+        detail: msg.detail || ''
+      });
     });
   }
 
@@ -373,13 +453,16 @@
     var useShot = state.useScreenshot || !!state.manualScreenshot;
 
     state.generating = true;
+    state.taskId = null;      // 等 background 回传
     $('btnGenerate').disabled = true;
     $('btnGenerateText').textContent = '生成中…';
-    $('progress').hidden = false;
-    $('progressFill').style.width = '10%';
-    $('progressText').textContent = '正在提取页面结构…';
     $('errorBox').hidden = true;
     $('result').hidden = true;
+    resetProgress();
+
+    // 停止按钮
+    $('btnStop').disabled = false;
+    $('btnStop').querySelector('span:last-child').textContent = '停止';
 
     try {
       var res = await chrome.runtime.sendMessage({
@@ -394,22 +477,79 @@
         }
       });
 
+      // 用户主动停止
+      if (res && res.cancelled) {
+        renderProgress({
+          phase: 'parse',
+          stageLabel: '已停止',
+          percent: parseInt($('progressPercent').textContent, 10) || 0,
+          detail: '任务已停止，没有产出'
+        });
+        $('progress').classList.remove('progress--done');
+        $('progressDetail').textContent = '任务已停止';
+        $('progressStage').textContent = '已停止';
+        return;
+      }
+
       if (!res || !res.ok) {
         throw new Error(res && res.error ? res.error : '生成失败');
       }
 
       state.result = res;
-      showResult(res);
+      state.taskId = res.taskId;
 
-      $('progressFill').style.width = '100%';
-      $('progressText').textContent = '完成';
+      renderProgress({
+        phase: 'done',
+        stageLabel: '完成',
+        percent: 100,
+        detail: '共 ' + res.meta.estimatedTokens.toLocaleString() + ' tokens'
+      });
+
+      showResult(res);
     } catch (e) {
       showError(e.message);
     } finally {
       state.generating = false;
       $('btnGenerate').disabled = false;
       $('btnGenerateText').textContent = '生成移动端页面';
-      setTimeout(function () { $('progress').hidden = true; }, 800);
+      $('btnStop').disabled = true;
+
+      // 完成后停 1.2 秒再收起，让用户看到 100%
+      var isDone = $('progress').classList.contains('progress--done');
+      setTimeout(function () {
+        if (isDone) $('progress').hidden = true;
+      }, 1200);
+    }
+  }
+
+  /**
+   * 停止生成
+   */
+  async function stopGenerate() {
+    if (!state.generating) return;
+
+    var btn = $('btnStop');
+    btn.disabled = true;
+    btn.querySelector('span:last-child').textContent = '停止中';
+
+    try {
+      // taskId 还没拿到时，等一小会儿再试
+      if (!state.taskId) {
+        // 从最近一次进度消息里拿
+        // （background 在第一个 emitProgress 里就带 taskId 了）
+        for (var i = 0; i < 10 && !state.taskId; i++) {
+          await new Promise(function (r) { setTimeout(r, 100); });
+        }
+      }
+
+      if (state.taskId) {
+        await chrome.runtime.sendMessage({
+          action: 'cancelGenerate',
+          taskId: state.taskId
+        });
+      }
+    } catch (e) {
+      console.warn('停止失败:', e.message);
     }
   }
 
@@ -589,6 +729,18 @@
     el.textContent = text;
     el.className = 'status' + (type ? ' status--' + type : '');
   }
+
+  /* ==========================================================================
+     演示模式（仅用于外部预览页，真实插件里不生效）
+     ==========================================================================
+     预览页通过 window.__DEMO_RENDER 注入进度，方便看各个百分比的样子。
+     真实插件里 window.__DEMO_RENDER 不存在，这段什么都不做。
+     ========================================================================== */
+
+  window.__DEMO_RENDER = function (p) {
+    state.generating = true;
+    renderProgress(p);
+  };
 
   init();
 })();

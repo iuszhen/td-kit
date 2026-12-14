@@ -189,10 +189,30 @@
 
   <!-- 进度 -->
   <div class="progress" id="progress" hidden>
-    <div class="progress__track"><div class="progress__fill" id="progressFill"></div></div>
-    <div class="progress__text">
-      <span class="progress__spin"><span data-icon="loading" data-size="12"></span></span>
-      <span id="progressText">准备中…</span>
+    <div class="progress__head">
+      <div class="progress__stage">
+        <span class="progress__spin"><span data-icon="loading" data-size="12"></span></span>
+        <span class="progress__stage-name" id="progressStage">准备中</span>
+      </div>
+      <span class="progress__percent" id="progressPercent">0%</span>
+    </div>
+    <div class="progress__track">
+      <div class="progress__fill" id="progressFill"></div>
+    </div>
+    <div class="progress__foot">
+      <span class="progress__detail" id="progressDetail">正在检查配置…</span>
+      <button class="progress__stop" id="btnStop">
+        <span data-icon="close-circle-filled" data-size="12"></span>
+        <span>停止</span>
+      </button>
+    </div>
+    <!-- 阶段步骤条 -->
+    <div class="progress__steps" id="progressSteps">
+      <span class="progress__step" data-phase="extract">提取</span>
+      <span class="progress__step" data-phase="prompt">组装</span>
+      <span class="progress__step" data-phase="request">请求</span>
+      <span class="progress__step" data-phase="generate">生成</span>
+      <span class="progress__step" data-phase="parse">解析</span>
     </div>
   </div>
 

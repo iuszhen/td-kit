@@ -178,7 +178,7 @@ function blobToDataUrl(blob) {
  *
  * 兼容：OpenAI / DeepSeek / 通义 / Moonshot / 本地 Ollama 等
  */
-async function callAI(config, systemPrompt, userPrompt, onProgress, imageDataUrl) {
+async function callAI(config, systemPrompt, userPrompt, onProgress, imageDataUrl, task) {
   const url = config.apiBase.replace(/\/+$/, '') + '/chat/completions';
 
   // 有截图 → 用多模态格式（content 变数组）
@@ -202,13 +202,25 @@ async function callAI(config, systemPrompt, userPrompt, onProgress, imageDataUrl
     stream: true
   };
 
+  // 挂一个 AbortController，让 cancelTask 能随时掐断
+  const ctrl = new AbortController();
+  if (task) task.abort = ctrl;
+
   const res = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': 'Bearer ' + config.apiKey
     },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    signal: ctrl.signal
+  }).catch(function (e) {
+    if (e.name === 'AbortError') {
+      const err = new Error('已停止');
+      err.cancelled = true;
+      throw err;
+    }
+    throw e;
   });
 
   if (!res.ok) {
@@ -233,9 +245,29 @@ async function callAI(config, systemPrompt, userPrompt, onProgress, imageDataUrl
   const decoder = new TextDecoder();
   let buffer = '';
   let fullText = '';
+  let expectedTotal = 0;   // 服务商如果给了 usage 或 max_tokens，用来估总长
 
   while (true) {
-    const chunk = await reader.read();
+    // 每轮都检查是否被停止
+    if (task && task.cancelled) {
+      try { reader.cancel(); } catch (e) { /* 忽略 */ }
+      const err = new Error('已停止');
+      err.cancelled = true;
+      throw err;
+    }
+
+    let chunk;
+    try {
+      chunk = await reader.read();
+    } catch (e) {
+      if (e.name === 'AbortError' || (task && task.cancelled)) {
+        const err = new Error('已停止');
+        err.cancelled = true;
+        throw err;
+      }
+      throw e;
+    }
+
     if (chunk.done) break;
 
     buffer += decoder.decode(chunk.value, { stream: true });
@@ -249,10 +281,16 @@ async function callAI(config, systemPrompt, userPrompt, onProgress, imageDataUrl
 
       try {
         const json = JSON.parse(trimmed.slice(6));
+
+        // 有些服务商在最后一个 chunk 给 usage，可以反推总量
+        if (json.usage && json.usage.completion_tokens) {
+          expectedTotal = json.usage.completion_tokens * 3.2;  // token → 字符粗估
+        }
+
         const delta = json.choices && json.choices[0] && json.choices[0].delta;
         if (delta && delta.content) {
           fullText += delta.content;
-          if (onProgress) onProgress(fullText.length);
+          if (onProgress) onProgress(fullText.length, expectedTotal);
         }
       } catch (e) {
         // 跳过解析失败的行
@@ -264,43 +302,148 @@ async function callAI(config, systemPrompt, userPrompt, onProgress, imageDataUrl
 }
 
 /* ==========================================================================
+   任务控制（支持中途停止）
+   ========================================================================== */
+
+const runningTasks = new Map();
+let taskSeq = 0;
+
+function newTaskId() {
+  taskSeq += 1;
+  return 'task-' + Date.now() + '-' + taskSeq;
+}
+
+/**
+ * 发送进度给 popup
+ *
+ * @param {string} taskId
+ * @param {string} phase   阶段 key
+ * @param {number} percent 全局百分比 0-100
+ * @param {string} detail  细节文案
+ */
+function emitProgress(taskId, phase, percent, detail) {
+  chrome.runtime.sendMessage({
+    type: 'progress',
+    taskId: taskId,
+    phase: phase,
+    percent: Math.max(0, Math.min(100, Math.round(percent))),
+    detail: detail || '',
+    at: Date.now()
+  }).catch(function () {
+    // popup 已关，忽略
+  });
+}
+
+/**
+ * 阶段权重
+ *
+ * 按实际耗时估：AI 生成占大头（65%），因为那是最慢的一步。
+ * start 是累积起点，weight 是这一步占多少。
+ */
+const PHASES = {
+  prepare:    { label: '准备中',        start: 0,  weight: 3 },
+  extract:    { label: '提取页面结构',  start: 3,  weight: 7 },
+  screenshot: { label: '处理截图',      start: 10, weight: 5 },
+  prompt:     { label: '组装提示词',    start: 15, weight: 3 },
+  request:    { label: '连接 AI',       start: 18, weight: 5 },
+  generate:   { label: 'AI 生成中',     start: 23, weight: 65 },
+  parse:      { label: '解析结果',      start: 88, weight: 2 },
+  done:       { label: '完成',          start: 100, weight: 0 }
+};
+
+/**
+ * 阶段内部进度 → 全局百分比
+ * @param {string} phase
+ * @param {number} inner 0-1
+ */
+function phasePercent(phase, inner) {
+  var p = PHASES[phase];
+  if (!p) return 0;
+  var clamped = Math.max(0, Math.min(1, inner || 0));
+  return Math.round(p.start + p.weight * clamped);
+}
+
+/* ==========================================================================
    主流程
    ========================================================================== */
 
 async function generate(tabId, options) {
+  const task = { id: newTaskId(), cancelled: false, abort: null };
+  runningTasks.set(task.id, task);
+
+  try {
+    return await runGenerate(task, tabId, options);
+  } finally {
+    runningTasks.delete(task.id);
+  }
+}
+
+async function runGenerate(task, tabId, options) {
+  const taskId = task.id;
+
+  function checkCancel() {
+    if (task.cancelled) {
+      const err = new Error('已停止');
+      err.cancelled = true;
+      throw err;
+    }
+  }
+
+  emitProgress(taskId, 'prepare', phasePercent('prepare', 0.2), '检查配置');
+  checkCancel();
+
   const config = await getConfig();
   if (!config.apiKey) {
     throw new Error('尚未配置 API Key。点右上角「设置」填入。');
   }
 
+  emitProgress(taskId, 'prepare', phasePercent('prepare', 1), '加载 kit');
   const kit = await loadKit();
+  checkCancel();
 
   // 1. 提取页面
+  emitProgress(taskId, 'extract', phasePercent('extract', 0.15), '读取 DOM');
   const page = await extractPage(tabId);
+  checkCancel();
+
+  var typeLabel = page.pageType === 'table-list' ? '识别到数据表格页'
+    : page.pageType === 'form' ? '识别到表单页'
+    : page.pageType === 'list' ? '识别到列表页'
+    : page.pageType === 'dashboard' ? '识别到数据看板'
+    : '结构已提取';
+
+  var extractDetail = typeLabel;
+  if (page.tables && page.tables.length) extractDetail += ' · ' + page.tables.length + ' 个表格';
+  if (page.forms && page.forms.length) extractDetail += ' · ' + page.forms.length + ' 个字段';
+
+  emitProgress(taskId, 'extract', phasePercent('extract', 1), extractDetail);
 
   // 2. 视觉参考（可选）
-  //    优先级：用户手动上传的截图 > 自动截取当前页面
   let screenshot = null;
   if (options.useScreenshot) {
     if (options.manualScreenshot) {
-      // 用户自己传的，直接压缩后使用
-      chrome.runtime.sendMessage({ type: 'progress', phase: 'screenshot', chars: 0 }).catch(function () {});
+      emitProgress(taskId, 'screenshot', phasePercent('screenshot', 0.2), '压缩上传的截图');
       screenshot = await compressScreenshot(options.manualScreenshot, 1024);
+      emitProgress(taskId, 'screenshot', phasePercent('screenshot', 1), '截图已就绪');
     } else {
-      chrome.runtime.sendMessage({ type: 'progress', phase: 'screenshot', chars: 0 }).catch(function () {});
+      emitProgress(taskId, 'screenshot', phasePercent('screenshot', 0.2), '截取可见区域');
       try {
         const tab = await chrome.tabs.get(tabId);
         const raw = await captureScreenshot(tabId, tab.windowId);
         if (raw) {
+          emitProgress(taskId, 'screenshot', phasePercent('screenshot', 0.7), '压缩图片');
           screenshot = await compressScreenshot(raw, 1024);
         }
       } catch (e) {
         console.warn('[tdkit] 自动截图失败:', e.message);
       }
+      emitProgress(taskId, 'screenshot', phasePercent('screenshot', 1), '截图已就绪');
     }
+    checkCancel();
   }
 
   // 3. 拼 prompt
+  emitProgress(taskId, 'prompt', phasePercent('prompt', 0.3), '读取规范');
   const prompt = buildPrompt({
     kit: kit,
     mode: options.mode || 'pc-to-mobile',
@@ -309,9 +452,15 @@ async function generate(tabId, options) {
     requirement: options.requirement || '',
     output: options.output || ['html', 'uirequest']
   });
+  emitProgress(
+    taskId,
+    'prompt',
+    phasePercent('prompt', 1),
+    '约 ' + prompt.meta.estimatedTokens.toLocaleString() + ' tokens'
+  );
+  checkCancel();
 
   // 4. 组装 user prompt
-  //    截图和结构化摘要放最前面，AI 先建立「这是什么页面」的整体认知
   let finalUser = '## 页面结构摘要（自动提取）\n\n' + page.summary + '\n\n---\n\n' + prompt.user;
 
   if (screenshot) {
@@ -326,30 +475,51 @@ async function generate(tabId, options) {
   }
 
   // 5. 调 AI
+  emitProgress(taskId, 'request', phasePercent('request', 0.6), '发送请求到 ' + config.model);
   let lastReport = 0;
+  let lastPercent = -1;
+
   const fullText = await callAI(
     config,
     prompt.system,
     finalUser,
-    function (len) {
+    function (len, total) {
       const now = Date.now();
-      if (now - lastReport > 800) {
-        lastReport = now;
-        chrome.runtime.sendMessage({
-          type: 'progress',
-          phase: 'generating',
-          chars: len
-        }).catch(function () {});
+      if (now - lastReport < 400) return;
+      lastReport = now;
+
+      // 生成阶段内部进度：
+      //   有总量用线性；没有就用对数曲线逼近，避免卡在低百分比很久
+      //   上限 0.98 —— 留最后一点给「流结束」，别提前到 88% 抢解析阶段的位
+      var inner;
+      if (total && total > 0) {
+        inner = Math.min(0.98, len / total);
+      } else {
+        inner = Math.min(0.98, Math.log10(1 + len / 120) / Math.log10(1 + 12000 / 120));
       }
+
+      var pct = phasePercent('generate', inner);
+      if (pct === lastPercent) return;
+      lastPercent = pct;
+
+      emitProgress(taskId, 'generate', pct, '已输出 ' + len.toLocaleString() + ' 字符');
     },
-    screenshot
+    screenshot,
+    task
   );
 
-  // 6. 抽结果
+  checkCancel();
+
+  // 6. 解析
+  emitProgress(taskId, 'parse', phasePercent('parse', 0.4), '提取代码块');
   const parsed = analyzeResult(fullText);
+  emitProgress(taskId, 'parse', phasePercent('parse', 1));
+
+  emitProgress(taskId, 'done', 100, '完成');
 
   return {
     ok: true,
+    taskId: taskId,
     page: {
       title: page.title,
       url: page.url,
@@ -368,6 +538,35 @@ async function generate(tabId, options) {
     meta: prompt.meta
   };
 }
+
+/**
+ * 停止任务
+ *
+ * 两件事：
+ *   1. 标记 cancelled —— 各阶段检查点会中止
+ *   2. abort fetch —— 正在流的请求立即断开
+ */
+function cancelTask(taskId) {
+  var task = runningTasks.get(taskId);
+  if (!task) return { ok: false, error: '任务不存在或已完成' };
+
+  task.cancelled = true;
+  if (task.abort) {
+    try { task.abort.abort(); } catch (e) { /* 忽略 */ }
+  }
+
+  return { ok: true };
+}
+
+/**
+ * 查任务是否还在跑（popup 重开后恢复状态用）
+ */
+function taskStatus(taskId) {
+  var task = runningTasks.get(taskId);
+  if (!task) return { running: false };
+  return { running: !task.cancelled, cancelled: task.cancelled };
+}
+
 
 /* ==========================================================================
    导出 kit 包
@@ -582,9 +781,23 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     generate(msg.tabId, msg.options || {})
       .then(sendResponse)
       .catch(function (e) {
-        sendResponse({ ok: false, error: e.message });
+        if (e.cancelled) {
+          sendResponse({ ok: false, cancelled: true, error: '已停止' });
+        } else {
+          sendResponse({ ok: false, error: e.message });
+        }
       });
-    return true; // 异步
+    return true;
+  }
+
+  if (msg.action === 'cancelGenerate') {
+    sendResponse(cancelTask(msg.taskId));
+    return true;
+  }
+
+  if (msg.action === 'taskStatus') {
+    sendResponse(taskStatus(msg.taskId));
+    return true;
   }
 
   if (msg.action === 'getKitInfo') {
