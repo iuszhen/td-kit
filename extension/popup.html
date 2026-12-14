@@ -70,8 +70,10 @@
       <span class="field__label">产出</span>
       <div class="checks">
         <label class="check"><input type="checkbox" id="outHtml" checked> HTML 原型</label>
+        <label class="check"><input type="checkbox" id="outVue"> Vue 代码</label>
         <label class="check"><input type="checkbox" id="outUirequest" checked> 缺口清单</label>
       </div>
+      <span class="field__hint" id="outputHint"></span>
     </div>
 
     <div class="field">
@@ -111,7 +113,8 @@
   <div class="result" id="result" hidden>
     <div class="result__tabs">
       <button class="result__tab result__tab--active" data-tab="preview">预览</button>
-      <button class="result__tab" data-tab="code">代码</button>
+      <button class="result__tab" data-tab="code">HTML</button>
+      <button class="result__tab" data-tab="vue" id="tabVue" hidden>Vue</button>
       <button class="result__tab" data-tab="uirequest">缺口</button>
     </div>
 
@@ -122,6 +125,9 @@
       <div class="result__pane" id="paneCode" hidden>
         <textarea class="code-view" id="codeView" readonly></textarea>
       </div>
+      <div class="result__pane" id="paneVue" hidden>
+        <textarea class="code-view" id="vueView" readonly></textarea>
+      </div>
       <div class="result__pane" id="paneUirequest" hidden>
         <pre class="md-view" id="uirequestView"></pre>
       </div>
@@ -129,8 +135,9 @@
 
     <div class="result__actions">
       <button class="btn btn--ghost" id="btnDownload">下载 HTML</button>
-      <button class="btn btn--ghost" id="btnCopy">复制代码</button>
-      <button class="btn btn--ghost" id="btnOpenTab">新窗口打开</button>
+      <button class="btn btn--ghost" id="btnDownloadVue" hidden>下载 .vue</button>
+      <button class="btn btn--ghost" id="btnCopy">复制</button>
+      <button class="btn btn--ghost" id="btnOpenTab">新窗口</button>
     </div>
 
     <div class="result__meta" id="resultMeta"></div>

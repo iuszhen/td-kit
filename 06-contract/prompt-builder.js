@@ -47,6 +47,7 @@ var REQUIRED_FILES = [
 var OPTIONAL_FILES = [
   '04-patterns/PATTERNS.md',
   '06-contract/PAGE-ANALYZER.md',
+  '03-components/VUE-MAPPING.md',
   '03-components/icons/official-paths.json'
 ];
 
@@ -86,6 +87,7 @@ function loadKitFromDisk(root) {
     gaps: read('05-gaps/GAPS.md'),
     patterns: read('04-patterns/PATTERNS.md'),
     pageAnalyzer: read('06-contract/PAGE-ANALYZER.md'),
+    vueMapping: read('03-components/VUE-MAPPING.md'),
     icons: readJson('03-components/icons/official-paths.json')
   };
 }
@@ -299,6 +301,67 @@ function extractAnalyzerCore(md) {
   return out.join('\n');
 }
 
+/**
+ * 从 VUE-MAPPING.md 抽出核心对照
+ *
+ * 策略：找「Figma 写法 → Vue 正确写法」这类表格，整表保留（含表头）。
+ * 这类表才是 AI 最容易踩坑的地方。
+ */
+function extractVueMapping(md) {
+  if (!md) return '';
+
+  var out = [];
+  var lines = md.split('\n');
+
+  // 逐行扫描，找出「⚠️ 标记多」的表格块
+  var i = 0;
+  while (i < lines.length) {
+    var line = lines[i].trim();
+
+    // 遇到表头（下一行是分隔行）
+    if (/^\|/.test(line) && i + 1 < lines.length && /^\|[\s\-:|]+\|$/.test(lines[i + 1].trim())) {
+      var header = line;
+      var sep = lines[i + 1].trim();
+      var rows = [];
+      var j = i + 2;
+      var warnCount = 0;
+
+      while (j < lines.length && /^\|/.test(lines[j].trim())) {
+        var row = lines[j].trim();
+        rows.push(row);
+        if (/⚠️|不是|应为|不存在/.test(row)) warnCount++;
+        j++;
+      }
+
+      // 只保留含警告的表格（这类是易错点）
+      if (warnCount >= 2) {
+        out.push(header);
+        out.push(sep);
+        rows.forEach(function (r) { out.push(r); });
+        out.push('');
+      }
+
+      i = j;
+      continue;
+    }
+    i++;
+  }
+
+  // 兜底：如果上面没抓到，给出最关键几条
+  if (!out.length) {
+    out.push('| Figma 写法 | Vue 正确写法 | 说明 |');
+    out.push('|---|---|---|');
+    out.push('| `theme=text` | `variant="text"` | Figma 把文字按钮放在 theme，Vue 放在 variant |');
+    out.push('| `variant=ghost` | `:ghost="true"` | ghost 是独立布尔 prop |');
+    out.push('| `size=extraSmall` | `size="extra-small"` | 驼峰 → 连字符 |');
+    out.push('| `disable` | `disabled` | 少一个 d 就失效 |');
+    out.push('| `variant=lightOutline` | `variant="light-outline"` | 驼峰 → 连字符 |');
+    out.push('');
+  }
+
+  return out.join('\n');
+}
+
 /* ==========================================================================
    system prompt
    ========================================================================== */
@@ -463,17 +526,47 @@ function buildUserPrompt(kit, options) {
 
   parts.push('# 产出');
   var output = options.output || ['html'];
-  if (output.indexOf('html') >= 0) {
-    parts.push('- 可交互 HTML：单文件，不依赖 CDN');
-  }
-  if (output.indexOf('vue') >= 0) {
-    parts.push('- Vue 代码：用 tdesign-mobile-vue，prop 见 VUE-MAPPING.md');
-  }
-  if (output.indexOf('uirequest') >= 0 || output.length === 1) {
-    parts.push('- UI-REQUEST.md：缺口清单，没缺口也要写「无」');
-  }
-  parts.push('');
 
+  if (output.indexOf('html') >= 0) {
+    parts.push('');
+    parts.push('## 1. HTML 原型');
+    parts.push('单个 ```html 代码块，完整可运行，不依赖 CDN，双击能打开。');
+  }
+
+  if (output.indexOf('vue') >= 0) {
+    parts.push('');
+    parts.push('## 2. Vue 代码');
+    parts.push('一个完整的 `.vue` 单文件组件，用 ```vue 包起来。要求：');
+    parts.push('');
+    parts.push('- 用 `<script setup>` + `ts`（如果需求里提到用 JS 则去掉 ts）');
+    parts.push('- 引入 `tdesign-mobile-vue` 的组件，不要写原生 `t-*` 类名');
+    parts.push('- **prop 必须查下面的对照表**，Figma 变体名和 Vue prop 是两套');
+    parts.push('- `<style scoped>` 里只能用 `var(--td-*)` 变量');
+    parts.push('- 数据用 `ref` / `reactive` 定义，接口留 TODO 注释');
+    parts.push('- 事件用 `emit` 定义，不要直接调父级方法');
+    parts.push('');
+
+    if (kit.vueMapping) {
+      parts.push('### Figma 变体名 → Vue prop 对照（必须遵守）');
+      parts.push('');
+      parts.push(extractVueMapping(kit.vueMapping));
+      parts.push('');
+      parts.push('完整对照见 kit 的 03-components/VUE-MAPPING.md。');
+    }
+  }
+
+  if (output.indexOf('uirequest') >= 0 || output.length === 1) {
+    parts.push('');
+    parts.push('## ' + (output.indexOf('vue') >= 0 ? '3' : '2') + '. UI-REQUEST.md');
+    parts.push('用 ```markdown 包起来，没缺口也要写「无」。');
+  }
+
+  parts.push('');
+  parts.push('# 输出格式要求');
+  parts.push('');
+  parts.push('每个产出单独一个代码块，顺序如上。代码块外只写简短说明，不要重复贴代码。');
+
+  parts.push('');
   parts.push('# 清单');
   parts.push('产出后，在回复末尾列出：');
   parts.push('- 用了哪些组件（组件名 + 变体）');
@@ -561,17 +654,18 @@ function buildPrompt(opts) {
    ========================================================================== */
 
 /**
- * 从 AI 的回复里抽出 HTML / UI-REQUEST
+ * 从 AI 的回复里抽出 HTML / Vue / UI-REQUEST
  *
  * @param {string} text AI 回复全文
- * @returns {{html: string|null, uirequest: string|null, summary: string}}
+ * @returns {{html: string|null, vue: string|null, uirequest: string|null, summary: string}}
  */
 function analyzeResult(text) {
   if (!text || typeof text !== 'string') {
-    return { html: null, uirequest: null, summary: '' };
+    return { html: null, vue: null, uirequest: null, summary: '' };
   }
 
   var html = null;
+  var vue = null;
   var uirequest = null;
 
   // 抓 ```html ... ``` 代码块，取最长的一个
@@ -589,6 +683,21 @@ function analyzeResult(text) {
     }
   }
 
+  // 抓 Vue 单文件组件
+  // AI 可能用 ```vue 或 ```html 或 ```js 标记，判断依据是内容里有 <template>
+  var vueBlocks = [];
+  var vueRe = /```(?:vue|html|js|javascript|typescript)\s*\n([\s\S]*?)```/g;
+  var vm;
+  while ((vm = vueRe.exec(text)) !== null) {
+    var block = vm[1];
+    if (/<template[\s>]/.test(block) && /<script[\s>]/.test(block)) {
+      vueBlocks.push(block);
+    }
+  }
+  if (vueBlocks.length) {
+    vue = vueBlocks.reduce(function (a, b) { return a.length > b.length ? a : b; });
+  }
+
   // 抓 UI-REQUEST 的 markdown 块
   var reqMatch = text.match(/```markdown\s*\n(#\s*UI[\s\S]*?)```/);
   if (reqMatch) uirequest = reqMatch[1];
@@ -596,7 +705,7 @@ function analyzeResult(text) {
   // 摘要：去掉代码块后的前 500 字
   var summary = text.replace(/```[\s\S]*?```/g, '').trim().slice(0, 500);
 
-  return { html: html, uirequest: uirequest, summary: summary };
+  return { html: html, vue: vue, uirequest: uirequest, summary: summary };
 }
 
 /* ==========================================================================

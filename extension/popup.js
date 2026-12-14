@@ -113,6 +113,11 @@
 
     $('btnGenerate').addEventListener('click', generate);
 
+    // 产出勾选联动提示
+    ['outHtml', 'outVue', 'outUirequest'].forEach(function (id) {
+      $(id).addEventListener('change', updateOutputHint);
+    });
+
     // 截图相关
     $('useScreenshot').addEventListener('change', onScreenshotToggle);
     $('manualShot').addEventListener('change', onManualScreenshot);
@@ -127,11 +132,13 @@
         });
         $('panePreview').hidden = name !== 'preview';
         $('paneCode').hidden = name !== 'code';
+        $('paneVue').hidden = name !== 'vue';
         $('paneUirequest').hidden = name !== 'uirequest';
       });
     });
 
     $('btnDownload').addEventListener('click', download);
+    $('btnDownloadVue').addEventListener('click', downloadVue);
     $('btnCopy').addEventListener('click', copyCode);
     $('btnOpenTab').addEventListener('click', openInTab);
 
@@ -172,6 +179,35 @@
       setStatus('settingsStatus', '✓ 连接成功', 'ok');
     } else {
       setStatus('settingsStatus', '✗ ' + (res && res.error ? res.error : '失败'), 'err');
+    }
+  }
+
+  /* ==========================================================================
+     产出勾选
+     ========================================================================== */
+
+  function updateOutputHint() {
+    var html = $('outHtml').checked;
+    var vue = $('outVue').checked;
+    var hint = $('outputHint');
+
+    var parts = [];
+    if (html) parts.push('HTML');
+    if (vue) parts.push('Vue');
+    if ($('outUirequest').checked) parts.push('缺口清单');
+
+    if (!parts.length) {
+      hint.textContent = '⚠️ 至少选一项';
+      hint.style.color = 'var(--td-error-color)';
+    } else if (vue && !html) {
+      hint.textContent = '只出 Vue 代码（含 ' + parts.join(' + ') + '）';
+      hint.style.color = '';
+    } else if (vue) {
+      hint.textContent = '同时出 ' + parts.join(' + ') + '，Vue 会多花一些 token 和时间';
+      hint.style.color = '';
+    } else {
+      hint.textContent = '产出 ' + parts.join(' + ');
+      hint.style.color = '';
     }
   }
 
@@ -234,6 +270,7 @@
 
     var output = [];
     if ($('outHtml').checked) output.push('html');
+    if ($('outVue').checked) output.push('vue');
     if ($('outUirequest').checked) output.push('uirequest');
     if (!output.length) {
       showError('至少选一个产出');
@@ -284,16 +321,33 @@
   function showResult(res) {
     var r = res.result;
 
-    if (!r.html) {
-      showError('AI 没有返回 HTML 代码块。原始返回：\n' + r.raw.slice(0, 500));
+    // 只选了 Vue 时，html 可能为空，不算错误
+    if (!r.html && !r.vue) {
+      showError('AI 没有返回代码块。原始返回：\n' + r.raw.slice(0, 500));
       return;
     }
 
-    // 预览
-    $('previewFrame').srcdoc = r.html;
+    // 预览（有 HTML 才预览）
+    if (r.html) {
+      $('previewFrame').srcdoc = r.html;
+      $('codeView').value = r.html;
+    } else {
+      $('previewFrame').srcdoc =
+        '<div style="padding:40px;font-family:sans-serif;color:#666;text-align:center;line-height:1.8">' +
+        '这次只生成了 Vue 代码，没有 HTML 预览。<br>切到「Vue」标签查看代码。' +
+        '</div>';
+      $('codeView').value = '（本次未生成 HTML）';
+    }
 
-    // 代码
-    $('codeView').value = r.html;
+    // Vue
+    if (r.vue) {
+      $('vueView').value = r.vue;
+      $('tabVue').hidden = false;
+      $('btnDownloadVue').hidden = false;
+    } else {
+      $('tabVue').hidden = true;
+      $('btnDownloadVue').hidden = true;
+    }
 
     // 缺口
     $('uirequestView').textContent = r.uirequest || '（无缺口清单）';
@@ -303,6 +357,8 @@
     meta.push('kit v' + res.meta.kitVersion);
     meta.push(res.meta.mode);
     meta.push('prompt 约 ' + res.meta.estimatedTokens + ' tokens');
+    if (r.html) meta.push('HTML ' + Math.round(r.html.length / 1024) + 'KB');
+    if (r.vue) meta.push('Vue ' + Math.round(r.vue.length / 1024) + 'KB');
     if (res.meta.htmlTruncated) meta.push('⚠️ 页面 HTML 已截断');
     if (res.page.iframes && res.page.iframes.some(function (f) { return !f.accessible; })) {
       meta.push('⚠️ 有 iframe 读不到');
@@ -337,10 +393,49 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   }
 
+  async function downloadVue() {
+    if (!state.result || !state.result.result.vue) return;
+
+    var vue = state.result.result.vue;
+    var blob = new Blob([vue], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+
+    // 组件名用页面标题转 PascalCase
+    var name = (state.result.page.title || 'Page')
+      .replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .split(' ')
+      .map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); })
+      .join('') || 'Page';
+
+    await chrome.downloads.download({
+      url: url,
+      filename: name + '.vue',
+      saveAs: true
+    });
+
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+
   async function copyCode() {
-    if (!state.result || !state.result.result.html) return;
+    if (!state.result) return;
+    var r = state.result.result;
+
+    // 复制当前激活的 tab 的内容
+    var activeTab = document.querySelector('.result__tab--active');
+    var name = activeTab ? activeTab.getAttribute('data-tab') : 'code';
+
+    var text = '';
+    if (name === 'vue' && r.vue) text = r.vue;
+    else if (name === 'uirequest' && r.uirequest) text = r.uirequest;
+    else if (r.html) text = r.html;
+    else text = r.vue || '';
+
+    if (!text) return;
+
     try {
-      await navigator.clipboard.writeText(state.result.result.html);
+      await navigator.clipboard.writeText(text);
       var btn = $('btnCopy');
       var old = btn.textContent;
       btn.textContent = '已复制';

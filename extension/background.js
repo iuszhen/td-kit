@@ -360,6 +360,7 @@ async function generate(tabId, options) {
     },
     result: {
       html: parsed.html,
+      vue: parsed.vue,
       uirequest: parsed.uirequest,
       summary: parsed.summary,
       raw: fullText
