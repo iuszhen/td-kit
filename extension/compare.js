@@ -22,7 +22,10 @@
     outputs: ['html', 'uirequest'],
     device: { w: 375, h: 667 },
     snapshotMode: 'render',   // render | source
-    splitRatio: 0.5
+    splitRatio: 0.5,
+    useScreenshot: false,     // 截图辅助
+    manualScreenshot: null,   // 手动上传的截图（base64）
+    warnedIssues: false
   };
 
   var PHASE_LABELS = {
@@ -358,6 +361,12 @@
     state.generating = true;
     state.taskId = null;
     state.result = null;
+
+    // 截图辅助有生效的话，先告诉用户（截图要回源页面抓，会有短暂切换）
+    var useShot = state.useScreenshot;
+    if (useShot) {
+      toast('先抓取页面截图，可能会短暂切到源页面…', 'ok');
+    }
     state.renderedHtml = '';
     if (state.resultBlobUrl) {
       URL.revokeObjectURL(state.resultBlobUrl);
@@ -385,8 +394,8 @@
           mode: 'pc-to-mobile',
           requirement: $('requirement').value.trim(),
           output: state.outputs.slice(),
-          useScreenshot: false,
-          manualScreenshot: null
+          useScreenshot: useShot,
+          manualScreenshot: state.manualScreenshot || null
         }
       });
 
@@ -603,11 +612,32 @@
      ========================================================================== */
 
   async function loadSettings() {
-    var cfg = await chrome.storage.local.get(['apiBase', 'apiKey', 'model', 'requirement', 'outputs']);
+    var cfg = await chrome.storage.local.get(['apiBase', 'apiKey', 'model', 'requirement', 'outputs', 'useScreenshot']);
     $('apiBase').value = cfg.apiBase || 'https://api.deepseek.com/v1';
     $('apiKey').value = cfg.apiKey || '';
     $('model').value = cfg.model || 'deepseek-flash';
     if (cfg.requirement) $('requirement').value = cfg.requirement;
+
+    // 截图辅助状态
+    if (cfg.useScreenshot) {
+      state.useScreenshot = true;
+      $('btnScreenshot').classList.add('cmp-mini-btn--active');
+      $('btnScreenshotText').textContent = '截图已开';
+    }
+
+    // 从弹窗带过来的手动截图
+    try {
+      var ss = await chrome.storage.session.get('pendingManualShot');
+      if (ss && ss.pendingManualShot) {
+        state.manualScreenshot = ss.pendingManualShot;
+        state.useScreenshot = true;
+        $('btnScreenshot').classList.add('cmp-mini-btn--active');
+        $('btnScreenshotText').textContent = '用上传截图';
+        // 用完就清，避免下次误用旧图
+        await chrome.storage.session.remove('pendingManualShot');
+      }
+    } catch (e) { /* 忽略 */ }
+
     if (Array.isArray(cfg.outputs) && cfg.outputs.length) {
       state.outputs = cfg.outputs;
       document.querySelectorAll('[data-out]').forEach(function (tag) {
@@ -711,6 +741,32 @@
       var phone = $('phoneFrame');
       phone.style.width = w + 'px';
       phone.style.height = h + 'px';
+    });
+
+    // 截图辅助开关
+    $('btnScreenshot').addEventListener('click', async function () {
+      state.useScreenshot = !state.useScreenshot;
+      this.classList.toggle('cmp-mini-btn--active', state.useScreenshot);
+      $('btnScreenshotText').textContent = state.useScreenshot ? '截图已开' : '截图辅助';
+
+      chrome.storage.local.set({ useScreenshot: state.useScreenshot });
+
+      if (!state.useScreenshot) return;
+
+      // 开的时候先提醒模型要求
+      var model = ($('model').value || '').toLowerCase();
+      var visionOk = /gpt-4o|gpt-4-vision|claude-3|gemini|qwen-vl|glm-4v|deepseek-vl|vision|4o/.test(model);
+
+      if (visionOk) {
+        toast('已开启：生成时会把页面截图一起发给 AI', 'ok');
+      } else {
+        toast(
+          '已开启截图，但当前模型「' + model + '」可能不支持图片输入。\n' +
+          'DeepSeek 官方模型不支持视觉，建议换成 gpt-4o 或 qwen-vl-max。\n' +
+          '如果模型不支持，生成会失败并提示。',
+          'error'
+        );
+      }
     });
 
     // 结果操作

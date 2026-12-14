@@ -591,10 +591,26 @@
     // 打开对比视图
     $('btnOpenCompare').addEventListener('click', async function () {
       try {
+        // 把弹窗里选的选项带过去，避免两边状态不一致
+        await chrome.storage.local.set({
+          useScreenshot: state.useScreenshot || !!state.manualScreenshot,
+          outputs: state.outputs.slice(),
+          requirement: $('requirement').value.trim()
+        });
+
         await chrome.runtime.sendMessage({
           action: 'openCompare',
           tabId: state.tabId
         });
+
+        // 手动上传的截图（base64）单独传，
+        // 太大不能塞 local storage，用 session
+        if (state.manualScreenshot) {
+          await chrome.storage.session.set({ pendingManualShot: state.manualScreenshot });
+        } else {
+          await chrome.storage.session.remove('pendingManualShot');
+        }
+
         window.close();
       } catch (e) {
         showError('打开失败：' + e.message);

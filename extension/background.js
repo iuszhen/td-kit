@@ -352,6 +352,21 @@ async function clearPanelState() {
 const runningTasks = new Map();
 let taskSeq = 0;
 
+/**
+ * 生成开始前的活动标签页
+ *
+ * 截图需要把源页面切到前台，
+ * 截完要切回用户原来在看的页（通常是对比视图）。
+ */
+let lastActiveTabId = null;
+
+// 监听标签页切换，持续记录
+try {
+  chrome.tabs.onActivated.addListener(function (info) {
+    lastActiveTabId = info.tabId;
+  });
+} catch (e) { /* 忽略 */ }
+
 function newTaskId() {
   taskSeq += 1;
   return 'task-' + Date.now() + '-' + taskSeq;
@@ -516,18 +531,40 @@ async function runGenerate(task, tabId, options) {
       screenshot = await compressScreenshot(options.manualScreenshot, 1024);
       emitProgress(taskId, 'screenshot', phasePercent('screenshot', 1), '截图已就绪');
     } else {
-      emitProgress(taskId, 'screenshot', phasePercent('screenshot', 0.2), '截取可见区域');
+      emitProgress(taskId, 'screenshot', phasePercent('screenshot', 0.2), '切到源页面截取');
       try {
         const tab = await chrome.tabs.get(tabId);
+
+        // 关键：captureVisibleTab 只能截「当前可见的标签页」。
+        // 用户在对比视图里点生成时，前台是对比视图本身，
+        // 不切过去就会把对比视图截下来（完全错）。
+        var needActivate = !tab.active;
+        if (needActivate) {
+          await chrome.tabs.update(tabId, { active: true });
+          // 等一帧，让页面真正渲染出来
+          await new Promise(function (r) { setTimeout(r, 250); });
+        }
+
         const raw = await captureScreenshot(tabId, tab.windowId);
+
+        // 截完切回去，用户几乎不会察觉
+        if (needActivate && lastActiveTabId && lastActiveTabId !== tabId) {
+          try {
+            await chrome.tabs.update(lastActiveTabId, { active: true });
+          } catch (e) { /* 原标签可能已关闭，忽略 */ }
+        }
+
         if (raw) {
           emitProgress(taskId, 'screenshot', phasePercent('screenshot', 0.7), '压缩图片');
           screenshot = await compressScreenshot(raw, 1024);
+          emitProgress(taskId, 'screenshot', phasePercent('screenshot', 1), '截图已就绪');
+        } else {
+          emitProgress(taskId, 'screenshot', phasePercent('screenshot', 1), '截图失败，只用文本');
         }
       } catch (e) {
         console.warn('[tdkit] 自动截图失败:', e.message);
+        emitProgress(taskId, 'screenshot', phasePercent('screenshot', 1), '截图失败：' + e.message);
       }
-      emitProgress(taskId, 'screenshot', phasePercent('screenshot', 1), '截图已就绪');
     }
     checkCancel();
   }
